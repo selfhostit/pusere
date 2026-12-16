@@ -1,6 +1,6 @@
 {
-  "name": "plasto",
-  "short_name": "plasto",
+  "name": "pusere",
+  "short_name": "pusere",
   "description": "A self-hosted app built on plasto",
   "start_url": "/",
   "scope": "/",

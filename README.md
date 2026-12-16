@@ -1,50 +1,6 @@
-<div align="center">
+# pusere
 
-<img src="web/public/icons/icon.svg" width="88" alt="">
-
-# plasto
-
-**A template for self-hosted apps: from an idea to an app on your phone,<br>
-running in one small container on your own hardware.**
-
-[![CI](https://github.com/selfhostit/plasto/actions/workflows/ci.yml/badge.svg)](https://github.com/selfhostit/plasto/actions/workflows/ci.yml)
-[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/selfhostit/plasto/badge)](https://scorecard.dev/viewer/?uri=github.com/selfhostit/plasto)
-[![License: MIT](https://img.shields.io/github/license/selfhostit/plasto)](LICENSE)
-[![Go](https://img.shields.io/github/go-mod/go-version/selfhostit/plasto?filename=backend%2Fgo.mod&logo=go&logoColor=white)](backend/go.mod)
-[![PocketBase](https://img.shields.io/badge/PocketBase-0.40-b8dbe4?logo=pocketbase&logoColor=black)](https://pocketbase.io)
-[![Svelte 5](https://img.shields.io/badge/Svelte-5-ff3e00?logo=svelte&logoColor=white)](https://svelte.dev)
-[![Tailwind CSS 4](https://img.shields.io/badge/Tailwind_CSS-4-38bdf8?logo=tailwindcss&logoColor=white)](https://tailwindcss.com)
-[![Python workers](https://img.shields.io/badge/workers-Python_3.12+-3776ab?logo=python&logoColor=white)](workers/README.md)
-[![Docker images](https://img.shields.io/badge/ghcr.io-amd64_%7C_arm64_%7C_armv7-2496ed?logo=docker&logoColor=white)](https://github.com/orgs/selfhostit/packages?repo_name=plasto)
-
-[![Use this template](https://img.shields.io/badge/Use_this_template-2ea44f?style=for-the-badge&logo=github)](https://github.com/selfhostit/plasto/generate)
-[![Buy me a coffee](https://img.shields.io/badge/Buy_me_a_coffee-ffdd00?style=for-the-badge&logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/kalfasyan)
-
-<img src="docs/images/setup.png" width="230" alt="The first-run screen, where the first person creates the owner account">&nbsp;
-<img src="docs/images/home-light.png" width="230" alt="The home screen with the live demo list, in light mode">&nbsp;
-<img src="docs/images/home-dark.png" width="230" alt="The same home screen in dark mode">
-
-</div>
-
-plasto gives every new app the parts that keep getting rebuilt: sign-in and roles,
-a database with an admin UI, push notifications, scheduled jobs, backups, Python
-workers and a one-command deploy. You add your own idea on top.
-
-It is built on [PocketBase](https://pocketbase.io) (Go, SQLite, auth, realtime,
-admin UI) and [Svelte 5](https://svelte.dev) with
-[Tailwind](https://tailwindcss.com). See [docs/decisions.md](docs/decisions.md)
-for why.
-
-<!-- TEMPLATE start (rename.sh removes this section from new apps) -->
-## Start a new app
-
-1. On GitHub, click **Use this template** and create your app's repository.
-2. Clone it and run `scripts/rename.sh`: plasto becomes your repository's name in
-   the code, images, env vars and docs.
-3. Run `scripts/strip-demo.sh` to remove the demo, or keep it as a reference for now.
-4. Follow [Build your first feature](docs/first-feature.md).
-
-<!-- TEMPLATE end -->
+A self-hosted app built on [plasto](https://github.com/selfhostit/plasto).
 
 ## Quick start
 
@@ -117,11 +73,11 @@ those records and notify people.
 On any Linux machine with Docker (a NAS, a Raspberry Pi, a server):
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/selfhostit/plasto/main/deploy/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/selfhostit/pusere/main/deploy/install.sh | sh
 ```
 
 It asks for a Tailscale auth key, so your devices reach the app at
-`https://plasto.<your-tailnet>.ts.net`, and starts it with Docker Compose. See
+`https://pusere.<your-tailnet>.ts.net`, and starts it with Docker Compose. See
 [docs/deploy.md](docs/deploy.md) for updates, backups, workers, Synology and the Pi.
 
 ## Layout
@@ -152,12 +108,12 @@ Makefile            run `make` to see every command
 | `make dev`   | Run everything with live reload                       |
 | `make check` | Format, lint and type-check                           |
 | `make test`  | Run the Go, web and worker tests                      |
-| `make build` | Build `dist/plasto` with the web app next to it       |
+| `make build` | Build `dist/pusere` with the web app next to it       |
 | `make run`   | Build the Docker image and run it on :8090            |
 | `make smoke` | Deploy both images with Compose and test end to end   |
 
-Pushes to `main` publish `ghcr.io/selfhostit/plasto` and
-`ghcr.io/selfhostit/plasto-worker` for amd64, arm64 and armv7; a `v*` tag
+Pushes to `main` publish `ghcr.io/selfhostit/pusere` and
+`ghcr.io/selfhostit/pusere-worker` for amd64, arm64 and armv7; a `v*` tag
 publishes that version.
 
 ## Security and maintenance
@@ -170,10 +126,6 @@ publishes that version.
   code the install prints (`backend/app/setup.go`).
 - **Sign-ins are rate limited** (10 a minute, `backend/migrations/*_rate_limits.go`), and the
   web app sends a Content Security Policy (`backend/app/headers.go`).
-<!-- TEMPLATE start -->
-- **Apps made from plasto start with all of the above,** and the template's own CI builds an
-  app with `scripts/rename.sh` and `scripts/strip-demo.sh` and runs its tests.
-<!-- TEMPLATE end -->
 - **Tested on every change:** Go, web and Python worker tests and an end-to-end run of the published images
   (`make smoke`) in [CI](.github/workflows/ci.yml); Actions are pinned to commit hashes and
   Dependabot keeps Go, npm, Python, Docker and Actions dependencies current.
@@ -187,15 +139,9 @@ publishes that version.
 - **No analytics or tracking,** and no account anywhere else: the data stays in `pb_data` on your
   machine, with a nightly backup kept there.
 
-<!-- TEMPLATE start -->
-Found a security problem? Please report it privately, not in an issue: see [SECURITY.md](SECURITY.md)
-for how, and how quickly it gets fixed. [Security and privacy](https://github.com/selfhostit/docs/blob/main/security.md) covers every selfhostit app:
-what protects an install, what you are trusting and what is not done yet.
-<!-- TEMPLATE end -->
-
 ## Support
 
-If plasto saves you time, you can [buy me a coffee](https://buymeacoffee.com/kalfasyan).
+If pusere saves you time, you can [buy me a coffee](https://buymeacoffee.com/kalfasyan).
 
 ## License
 

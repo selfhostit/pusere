@@ -18,7 +18,7 @@ COPY backend/go.mod backend/go.sum ./
 RUN go mod download
 COPY backend/ ./
 RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH GOARM=${TARGETVARIANT#v} \
-    go build -trimpath -ldflags="-s -w -X github.com/selfhostit/plasto/app.Version=$VERSION" -o /plasto .
+    go build -trimpath -ldflags="-s -w -X github.com/selfhostit/pusere/app.Version=$VERSION" -o /pusere .
 
 # --- runtime ---
 FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf AS runtime
@@ -28,10 +28,10 @@ RUN apk upgrade --no-cache \
     && adduser -D -u 1000 app \
     && mkdir -p /app/pb_data && chown app:app /app/pb_data
 WORKDIR /app
-COPY --from=backend /plasto /app/plasto
+COPY --from=backend /pusere /app/pusere
 COPY --from=web /web/dist /app/pb_public
 USER app
 VOLUME /app/pb_data
 EXPOSE 8090
 HEALTHCHECK --interval=60s --timeout=5s CMD wget -qO- http://127.0.0.1:8090/api/health || exit 1
-CMD ["/app/plasto", "serve", "--http=0.0.0.0:8090", "--dir=/app/pb_data", "--publicDir=/app/pb_public"]
+CMD ["/app/pusere", "serve", "--http=0.0.0.0:8090", "--dir=/app/pb_data", "--publicDir=/app/pb_public"]

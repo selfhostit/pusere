@@ -6,9 +6,9 @@ from plasto_worker import Client
 
 def test_demo_adds_an_item(server, worker, monkeypatch):
     name, password = worker
-    monkeypatch.setenv("PLASTO_URL", server)
-    monkeypatch.setenv("PLASTO_WORKER", name)
-    monkeypatch.setenv("PLASTO_WORKER_PASSWORD", password)
+    monkeypatch.setenv("PUSERE_URL", server)
+    monkeypatch.setenv("PUSERE_WORKER", name)
+    monkeypatch.setenv("PUSERE_WORKER_PASSWORD", password)
 
     demo.main(once=True)
 
