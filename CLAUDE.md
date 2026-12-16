@@ -1,7 +1,9 @@
 # CLAUDE.md
 
-pusere is a self-hosted app built on the plasto template: a Go backend on PocketBase (`backend/`)
-serving a Svelte 5 + Tailwind web app (`web/`).
+Pusere is a private, self-hosted location app for two people, built on the plasto template: a Go
+backend on PocketBase (`backend/`) serving a Svelte 5 + Tailwind web app (`web/`). Phones report
+with OwnTracks in HTTP mode. The architecture, data model, privacy rules and build plan are in
+`docs/plan.md`: read it before starting a step, and update it in the same PR as the change.
 
 ## Commands
 
@@ -22,15 +24,29 @@ serving a Svelte 5 + Tailwind web app (`web/`).
 - Heavy work (ML, scraping, LLM calls) goes in a Python worker under `workers/` that uses
   `plasto_worker.Client`; workers write records, Go hooks react. Allow workers in API rules
   with `@request.auth.collectionName = "workers"`.
-<!-- DEMO start -->
-- Demo code is marked `DEMO`: files that start with a `DEMO:` comment, lines that end in
-  a `DEMO` comment, and `DEMO start`/`DEMO end` blocks. `scripts/strip-demo.sh` removes it.
-<!-- DEMO end -->
 - `docs/first-feature.md` walks through adding a feature across every layer.
 - Deploy files are in `deploy/` (see `docs/deploy.md`); `make smoke` runs the images with
   `deploy/docker-compose.yml` end to end, and CI runs it on every PR.
 - Brand color and icons: `--color-brand-*` in `web/src/app.css`, files in `web/public/icons/`.
 - Keep it simple: no new dependency or service without a clear need.
+
+## Pusere's rules
+
+- **Features are modules.** A feature lives in `backend/app/<feature>.go` (routes, hooks, jobs,
+  registered from the feature list in `backend/app/features.go`), its own migrations, and
+  `web/src/features/<feature>/` (listed in `web/src/features/index.ts`). Removing a feature means
+  deleting its folder, its list entries and its migrations, nothing else.
+- **One place for each thing (DRY).** Only `backend/points` writes points (with the (user, at)
+  duplicate check and the `positions` update). Geometry lives in `backend/geo`, file formats in
+  `backend/formats`, the visibility rule in `backend/access`, the map in `web/src/lib/map`. Use
+  these; don't write a second version. Create each one in the step that first needs it.
+- **Build only what the current step needs (YAGNI).** No code for later steps or version 2 ideas,
+  no plugin system, no settings nobody asked for.
+- **Simplest thing that works on a Pi (KISS).** SQLite through PocketBase, plasto's `jobs` for
+  background work, plain Go and Svelte.
+- **Privacy is enforced on the server.** Every rule in the plan's privacy table is a collection API
+  rule or an `access` check, with a test. Locations never appear in notifications or logs, and the
+  web app loads nothing from other hosts (map tiles, fonts and place names are served by Pusere).
 
 ## Git and GitHub
 
