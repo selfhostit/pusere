@@ -4,14 +4,14 @@ Started 2026-12-16. This file is updated in the same PR as the change it describ
 
 ## What Pusere is
 
-Pusere is a private location app for two people (or a small household), built on [plasto](https://github.com/selfhostit/plasto) and running as one container on the Pi. Each phone reports its location in the background, so both of you see where the other is right now and where you have been. When you want a fresh location, you tap **Ask**, and your partner chooses whether to share it with one tap.
+Pusere is a private location app for two people (or a small household), built on [plasto](https://github.com/selfhostit/plasto) and running as one small container on your own server (a Raspberry Pi is enough). Each phone reports its location in the background, so both of you see where the other is right now and where you have been. When you want a fresh location, you tap **Ask**, and your partner chooses whether to share it with one tap.
 
 It replaces Google Maps location sharing and Timeline, with [Dawarich](https://github.com/Freika/dawarich) as the model for the history features. It is not a copy: Pusere starts small, with a live map, history and Ask, and adds features later as separate modules.
 
 **Principles**
 
-- **Private by default.** The data lives in `pb_data` on the Pi and nowhere else. Phones only ever talk to Pusere: the map tiles, fonts and place names are hosted on the Pi too. There are no analytics, no Google services and no third-party map API.
-- **Only on your tailnet.** It listens on `127.0.0.1` and is reached only through its Tailscale sidecar. It is never put on the internet, not even through the NAS reverse proxy, the same rule plasto sets for cameras.
+- **Private by default.** The data lives in `pb_data` on your server and nowhere else. Phones only ever talk to Pusere: the map tiles, fonts and place names are served by Pusere too. There are no analytics, no Google services and no third-party map API.
+- **Only on your tailnet.** It listens on `127.0.0.1` and is reached only through its Tailscale sidecar. It is never put on the internet, not even through a reverse proxy, and the repo ships no public-facing setup for it.
 - **Both of you choose.** Each person shares from their own phone, can pause at any time and can delete their own history. Ask is a request that the other person answers, never a silent fetch.
 - **Simple.** One Go binary on PocketBase, SQLite and one map file. No Postgres, Redis or extra services. A new library only when it saves real work.
 
@@ -24,17 +24,17 @@ flowchart LR
     web["Pusere web app<br/>map, history, Ask"]
     tsp["Tailscale<br/>always-on VPN"]
   end
-  subgraph pi["Raspberry Pi"]
+  subgraph server["Your server (e.g. a Raspberry Pi)"]
     side["Tailscale sidecar<br/>pusere.&lt;tailnet&gt;.ts.net"]
-    app["Pusere: Go on PocketBase<br/>127.0.0.1:8097"]
+    app["Pusere: Go on PocketBase<br/>listens on 127.0.0.1 only"]
     data[("pb_data<br/>SQLite, map file,<br/>town names, backups")]
   end
-  nas[("Synology NAS")]
+  bak[("Your backup disk")]
   ot -- "location points (tailnet)" --> side
   web -- "app + Ask (tailnet)" --> side
   side --> app --> data
   app -. "push, via the browser's push service, encrypted" .-> web
-  data -- "nightly copy, 07:30" --> nas
+  data -- "nightly backups, copied off" --> bak
 ```
 
 OwnTracks posts points and the web app loads the map through the same Tailscale address; Pusere answers with live updates and push notifications. Apart from delivering push notifications, nothing else on the internet is involved, and the NAS only receives the nightly backup copy.
@@ -47,7 +47,7 @@ Version 1 has three screens: **Now**, **History** and **Settings**, plus the Ask
 
 - Both people on one map, each as a dot in their own color with an accuracy circle. The map updates live through PocketBase realtime subscriptions, with no polling.
 - A card per person: place name ("Home", or the nearest town), "2 min ago", battery and charging, and moving or still.
-- A stale warning when a phone hasn't reported for 3 hours ("Last seen 14:20 near Leuven"), so a killed tracker is noticed.
+- A stale warning when a phone hasn't reported for 3 hours ("Last seen 14:20 near Lyon"), so a killed tracker is noticed.
 - "Follow" keeps the map centered on one person. The map's area is limited to the downloaded region (see Libraries).
 
 **History**
@@ -64,11 +64,17 @@ Version 1 has three screens: **Now**, **History** and **Settings**, plus the Ask
 - Share sends one fresh, precise fix taken from the web app while it is open. You get a notification back, and the map flies to it.
 - An ask expires after 15 minutes. At most one open ask per pair, so it can't turn into nagging.
 
+**Ask for a day**
+
+- History is private: your partner never browses it. From their card or the History screen, they pick a day and tap **Ask for this day**. You get a notification (“Alex asks to see your 12 December”) with **Share** and **Not now**.
+- Share opens that one calendar day to them, in your time zone: its route and stays, nothing before or after. Settings lists every day you’ve shared, and you can take any of them back.
+- An ask for a day expires after 24 hours, and there’s one open ask per day, so it can’t turn into nagging.
+
 **Settings (per person)**
 
 - Sharing: on, or paused (for 1 hour, until tomorrow, or until turned back on).
-- Partner can see my history: on or off. Your live location is shared either way unless paused.
-- Keep my history for: 30 days, 1 year, 2 years or forever (the default is up for agreement, see Decisions).
+- History: your partner sees your live location (unless paused), never your history. They can ask for a specific day, and you share that one day with a tap (see Ask for a day).
+- Keep my history for: forever (the default), 2 years, 1 year or 30 days.
 - Devices: add a phone, which shows its OwnTracks setup as a QR code, and remove it.
 - Places: name the spots that matter (Home, Work), so the cards and history show names instead of coordinates.
 
@@ -77,23 +83,23 @@ Version 1 has three screens: **Now**, **History** and **Settings**, plus the Ask
 - Each person imports their own history in Settings > Import: pick the file, see a preview ("2019-03-02 to 2026-12-10, 412,000 points, 3,180 visits"), then confirm.
 - Accepts every Google format, detected from the file: the current phone export `Timeline.json` (Google Maps > Settings > Personal content > Export Timeline data, with `semanticSegments` and `rawSignals`), the iOS variant, and the older Takeout files: `Records.json` (raw points in E7 coordinates) and the monthly Semantic Location History files (`2022_APRIL.json`, which can be uploaded together as a zip).
 - What is kept: raw points become `points` with source = google; Google's visits become `stays`, with the place name and address when the file has them; route paths become points along the way. Activity guesses (walking, in a car) are kept on the stay or point for later features.
-- The file is read as a stream on the Pi in a background job, so a file of several hundred MB doesn't need that much memory, and the app stays usable. Progress shows on the screen, and a push notification arrives when the import is done.
+- The file is read as a stream on the server in a background job, so a file of several hundred MB doesn't need that much memory, and the app stays usable. Progress shows on the screen, and a push notification arrives when the import is done.
 - Importing twice doesn't double anything: a point at the same second for the same person is skipped. Each import can be undone in one tap, which deletes exactly the points and stays it added.
-- The uploaded file is deleted from the Pi once it has been read.
+- The uploaded file is deleted from the server once it has been read.
 
 **Export (no lock-in)**
 
 - **Download all my data:** one zip with your points as GeoJSON (Pusere's own format, which Pusere and Dawarich can import), GPX per year (for any map or GIS tool), CSV (for a spreadsheet), your places and stays, and a `README.txt` explaining the fields. A large export is built in the background and announced by push.
 - **Export a range:** a day, a trip or a custom range from History, as GPX or GeoJSON.
 - **Import a Pusere export:** the same Import screen takes a Pusere zip, so moving to a new install, or merging a backup back in, is the same one step.
-- **Automatic monthly export** (optional, off by default): the first of each month, a zip of the last month goes to `pb_data/exports/`, which the existing NAS backup picks up. That gives plain files on the NAS that any tool can read, even without Pusere.
+- **Automatic monthly export** (optional, off by default): the first of each month, a zip of the last month goes to `pb_data/exports/`, where your own backup can pick it up. That gives plain files that any tool can read, even without Pusere.
 
 ## How Ask works
 
 ```mermaid
 sequenceDiagram
   participant You
-  participant P as Pusere on the Pi
+  participant P as Pusere on your server
   participant Partner as Your partner's phone
   You->>P: taps Ask on the partner's card
   P->>Partner: push: "Alex asks where you are" (Share / Not now)
@@ -108,7 +114,7 @@ A service worker can't read the location, so tapping Share opens the web app, wh
 
 ## Phones
 
-Each phone runs two apps beside the Pusere web app: **OwnTracks** for background tracking and **Tailscale** to reach the Pi. A web app can't do the tracking: Android browsers stop giving web pages the location once the app leaves the screen.
+Each phone runs two apps beside the Pusere web app: **OwnTracks** for background tracking and **Tailscale** to reach your server. A web app can't do the tracking: Android browsers stop giving web pages the location once the app leaves the screen.
 
 **OwnTracks (the tracker)**
 
@@ -116,11 +122,11 @@ Each phone runs two apps beside the Pusere web app: **OwnTracks** for background
 - Mode **HTTP**, URL `https://pusere.<tailnet>.ts.net/api/app/owntracks`. The username is the person's Pusere login name and the password is a **device token** that Pusere generates, never the account password, because OwnTracks keeps it on the phone. The Devices screen shows all of this as a QR code that OwnTracks imports.
 - Monitoring mode **Significant** for everyday use (a fix every few hundred meters, light on battery), or **Move** for a detailed track while traveling. Pusere can switch it with a remote command later.
 - Battery optimisation off for OwnTracks. It keeps a permanent notification while it runs, so it can't track without the person knowing.
-- When the Pi or the tailnet can't be reached, OwnTracks [queues the points and sends them later](https://owntracks.org/booklet/tech/http/), so history has no gaps after a tunnel or a flight.
+- When the server or the tailnet can't be reached, OwnTracks [queues the points and sends them later](https://owntracks.org/booklet/tech/http/), so history has no gaps after a tunnel or a flight.
 
 **Tailscale**
 
-- Always-on VPN set in Android's settings, so OwnTracks can reach the Pi from anywhere. Tailscale only routes tailnet addresses; all other traffic goes out as usual.
+- Always-on VPN set in Android's settings, so OwnTracks can reach your server from anywhere. Tailscale only routes tailnet addresses; all other traffic goes out as usual.
 - The phones need nothing open to the internet, and nobody outside the tailnet can send points or read them.
 
 **The Pusere web app**
@@ -137,25 +143,25 @@ Each person controls their own location: the server enforces it in PocketBase AP
 | --- | --- | --- |
 | You | All your own points, places and asks | API rule `user = @request.auth.id` |
 | Your partner | Your latest position, unless you have paused | `positions` rule checks `paused_until` |
-| Your partner | Your history, only if you turned on "Partner can see my history" | `points` rule checks `share_history` on the owner |
+| Your partner | Only the days you chose to share after they asked, never the rest of your history | `points` and `stays` rules check for a shared `day_shares` record for that day |
 | OwnTracks on a phone | Writes that phone's points; reads only the partner's latest position | Device token, checked in the `/owntracks` route |
 | The owner in the admin UI (`/_/`) | Everything in the database | PocketBase superuser; the honest limit of any self-hosted app |
 | Anyone outside the tailnet | Nothing | Listens on `127.0.0.1`; Tailscale sidecar only |
 
 - **Pause** stops your position being shown at once. Points from the phone are still kept in your own history unless you also choose "Pause recording", which makes the server drop them. A pause shows your partner "Paused", never the last place before it.
-- **Retention** is a nightly job that deletes your points older than your chosen period. Deleting is real: the row is gone at once, but it stays in older backups until they rotate out (7 nightly backups on the Pi, plus the NAS's Hyper Backup versions).
+- **Retention** is a nightly job that deletes your points older than your chosen period. Deleting is real: the row is gone at once, but it stays in older backups until they rotate out (7 nightly backups, plus any copies your own backup keeps).
 - **Device tokens** are random, stored only as a hash, and can be removed from the Devices screen if a phone is lost. They can't sign in to the web app.
-- **Nothing leaves the Pi.** Tiles, fonts, map sprites and place names are served by Pusere. The page's Content Security Policy (from plasto) blocks requests to other hosts, so a library can't call home by accident.
+- **Nothing leaves your server.** Tiles, fonts, map sprites and place names are served by Pusere. The page's Content Security Policy (from plasto) blocks requests to other hosts, so a library can't call home by accident.
 - **Push notifications** go through the phone browser's push service (Google's for Chrome on Android), as in every plasto app. The payload is encrypted end to end, and Pusere keeps it short: "Alex asks where you are", with no coordinates in any notification.
-- **Backups** are the database and the map file in `pb_data`, copied to the NAS like Reckon's. The NAS backup holds your location history too, so it stays on the NAS's private share.
+- **Backups** are the database and the map file in `pb_data`, which you copy to another disk or machine you trust. Those copies hold your whole location history, so keep them private.
 
 ## Data model
 
-Seven collections on top of plasto's `users`, all defined in Go migrations. One install is one household: everyone signed in is a partner of everyone else.
+Eight collections on top of plasto's `users`, all defined in Go migrations. One install is one household: everyone signed in is a partner of everyone else.
 
 | Collection | Fields | Notes |
 | --- | --- | --- |
-| `users` (plasto, extended) | color, share\_history, paused\_until, pause\_recording, keep\_days | plasto's role, name and push stay as they are |
+| `users` (plasto, extended) | color, paused\_until, pause\_recording, keep\_days (0 = forever, the default) | plasto's role, name and push stay as they are |
 | `devices` | user, name, token\_hash, last\_seen, battery, charging, app\_version | One per phone. The token is shown once, when the device is added |
 | `points` | user, device, at, lat, lon, accuracy, altitude, speed, course, battery, charging, connection, trigger, source | Index on (user, at). `source = owntracks, ask, web, google or pusere (an imported export); import links imported points to their import, for undo.` `trigger` keeps OwnTracks' reason (ping, manual, reportLocation) |
 | `positions` | user, point, at, lat, lon, accuracy, battery, charging, moving, place | One row per person, updated by a hook on every new point. The live map subscribes to this small collection, never to `points` |
@@ -163,11 +169,13 @@ Seven collections on top of plasto's `users`, all defined in Go migrations. One 
 | `places` | name, lat, lon, radius, icon, by | Shared by the household. Used for names on cards and in history, later for arrive and leave alerts |
 | `stays` | user, place, lat, lon, from, to | Filled by a job from points: anywhere someone stayed 10 minutes or more within 100 m. Shown as stops in History |
 
-**Size:** OwnTracks in Significant mode sends roughly 200 to 1,000 points a day per phone. That is under a million rows a year for two people, about 100 to 200 MB of SQLite on the Pi, so no special storage is needed. A setting caps history per person anyway.
+**Size:** OwnTracks in Significant mode sends roughly 200 to 1,000 points a day per phone. That is under a million rows a year for two people, about 100 to 200 MB of SQLite, so no special storage is needed. A setting caps history per person anyway.
 
 **Place names** come from your own `places` first, then the nearest town from a bundled [GeoNames](https://www.geonames.org/) list (cities with 1,000 or more people, CC BY 4.0). That is a few MB, searched in memory, with no online geocoder. Street addresses wait for version 2 (see there).
 
 **Imports and exports** add one collection, `transfers`: user, kind (import or export), format (google-phone, google-records, google-semantic, pusere, gpx), file, status (preview, running, done, failed, undone), progress, counts, range, error. The file field holds the upload or the finished zip, deleted after use or after 7 days. A unique index on `points` (user, at) makes repeated imports safe.
+
+**Ask for a day** adds `day_shares`: owner, viewer, day (a calendar date), status (open, shared, declined, expired, revoked), answered\_at. Only a `shared` row lets the viewer read the owner’s points and stays for that day.
 
 ## API routes
 
@@ -185,6 +193,8 @@ Most reads and writes use PocketBase's own collection API with the rules above. 
 
 Import and export add four routes for the signed-in person's own data: `POST /api/app/imports` (upload a file; returns the preview), `POST /api/app/imports/{id}/confirm`, `POST /api/app/imports/{id}/undo`, and `POST /api/app/exports` (starts the all-data zip; it appears in `transfers` with a download link when it's ready).
 
+Ask for a day adds `POST /api/app/day-shares` (ask for a day), `POST /api/app/day-shares/{id}/answer` (share or not now) and `POST /api/app/day-shares/{id}/revoke`.
+
 Rate limits come from plasto. The `owntracks` route allows a burst big enough for a phone that empties its queue after a day offline.
 
 ## Libraries
@@ -196,29 +206,30 @@ Use plasto as the base: it already provides sign-in, roles, realtime, Web Push, 
 | [plasto](https://github.com/selfhostit/plasto) (PocketBase, Svelte 5, Tailwind 4) | The whole app skeleton | MIT |
 | [OwnTracks](https://owntracks.org/) for Android | Background tracking on the phones | EPL-2.0 |
 | [MapLibre GL JS](https://maplibre.org/) | Drawing the map, dots, routes and heatmaps in the web app | BSD-3-Clause |
-| [pmtiles](https://docs.protomaps.com/pmtiles/maplibre) (JS) | Lets MapLibre read map tiles straight from one file on the Pi, using Range requests | BSD-3-Clause |
+| [pmtiles](https://docs.protomaps.com/pmtiles/maplibre) (JS) | Lets MapLibre read map tiles straight from one file on your server, using Range requests | BSD-3-Clause |
 | [@protomaps/basemaps](https://github.com/protomaps/basemaps) + basemaps-assets | Map style in light and dark, with fonts and icons bundled in the image | BSD-3-Clause (style), OFL (fonts) |
 | [paulmach/orb](https://github.com/paulmach/orb) (Go) | Distances, simplifying tracks, finding stays, GeoJSON output | MIT |
 | [qrcode](https://www.npmjs.com/package/qrcode) (JS) | The OwnTracks setup QR code on the Devices screen | MIT |
-| [Protomaps](https://protomaps.com/) basemap extract | The map itself: Belgium and its neighbours in full detail, the world at low zoom, in one `.pmtiles` file | ODbL (OpenStreetMap), credited on the map |
+| [Protomaps](https://protomaps.com/) basemap extract | The map itself: the area you choose in full detail (a bounding box in .env), the world at low zoom, in one `.pmtiles` file | ODbL (OpenStreetMap), credited on the map |
 | [GeoNames](https://www.geonames.org/) cities1000 | Nearest-town names, offline | CC BY 4.0, credited in the app |
 
 **Map file:** `pmtiles extract` cuts a region from Protomaps' free daily planet build. A country-sized extract is roughly 100 MB to a few hundred MB, so run it with `--dry-run` first to see the size. A low-zoom world layer (zoom 0 to 6) adds about 50 MB, so a trip abroad still shows a coarse map. `deploy/get-map.sh` downloads the file once into `pb_data/maps/`, and a yearly re-run refreshes it. It is left out of backups because it can be downloaded again.
 
-**Left out on purpose:** Leaflet (MapLibre handles vector tiles and smooth zoom better), an online geocoder such as Nominatim or Photon (sends coordinates out, or is too heavy for the Pi in version 1), MQTT (needs a broker; HTTP mode is enough) and any map API that needs a key.
+**Left out on purpose:** Leaflet (MapLibre handles vector tiles and smooth zoom better), an online geocoder such as Nominatim or Photon (sends coordinates out, or is too heavy for a Raspberry Pi in version 1), MQTT (needs a broker; HTTP mode is enough) and any map API that needs a key.
 
-## Hosting on the Pi
+## Hosting
 
-Pusere runs on the Pi like Reckon, not on the Synology: the Pi is on 24/7, and the NAS is off from 01:00 to 06:30, which would leave a gap in the night's tracking.
+Pusere runs anywhere Docker runs and stays on; a Raspberry Pi 4 or 5 is enough. A machine that sleeps at night leaves a gap in the live position, though OwnTracks sends the queued points when it wakes.
 
-- **Folder:** `/srv/docker/pusere/` in `pi-home-server`, with the release's `docker-compose.yml`, `docker-compose.tailscale.yml` and `tailscale-serve.json` kept byte-identical to the release, plus a local `docker-compose.glance.yml` for the dashboard, as Reckon does.
-- **Port:** `127.0.0.1:8097` (8096 is Reckon). Add it to the ports table in the README.
-- **Address:** `https://pusere.<tailnet>.ts.net`, from its own Tailscale sidecar with a real certificate, which push notifications and installing the app both need. No DSM reverse proxy entry, ever.
-- **Memory:** plasto apps idle at about 30 MB; give it `mem_limit: 512m` for imports.
-- **Backups:** `pusere/backup-exclude` leaves out the live `pb_data/*.db` (Pusere's nightly backups in `pb_data/backups/` are copied instead) and `pb_data/maps/` (downloaded again). `pb_data/exports/` is copied.
-- **Health:** add Pusere's URL to `healthwatch.sh`, and an alert when either phone hasn't reported for 6 hours goes to that phone's owner, so a dead tracker gets fixed.
-- **Updates:** published images for arm64 (`ghcr.io/selfhostit/pusere`), updated with `scripts/update.sh pusere`, and pinned to a release like the other apps.
-- **Change log line** in the README when it goes in.
+- **Install:** the selfhostit installer, or `deploy/docker-compose.yml` with `deploy/docker-compose.tailscale.yml`. The app listens on `127.0.0.1` only, and its Tailscale sidecar serves `https://pusere.<tailnet>.ts.net` with a real certificate, which push notifications and installing the app both need.
+- **Tailnet only:** unlike other selfhostit apps, Pusere ships no Funnel or public reverse proxy file.
+- **Map:** `deploy/get-map.sh` downloads the world at low zoom plus one area in full detail, set by `PUSERE_MAP_BBOX` in `.env` (west,south,east,north). A town and its surroundings is a few tens of MB.
+- **Memory:** about 30 MB when idle; `mem_limit: 512m` leaves room for imports.
+- **Backups:** Pusere writes nightly backups to `pb_data/backups/` (7 kept). Copy them off the machine, leaving out the live `*.db` files and `pb_data/maps/` (downloaded again).
+- **Health:** `/api/health` for your own monitoring; the app itself warns its owner when a phone stops reporting.
+- **Updates:** images for amd64, arm64 and arm/v7 on `ghcr.io/selfhostit/pusere`; installs follow the major version.
+
+Nothing about any one install (place names, addresses, tailnet names, people) goes in this repo: examples use made-up names.
 
 ## Adding features later
 
@@ -266,22 +277,22 @@ Pusere follows DRY, YAGNI and KISS, with each rule tied to a concrete place in t
 
 Each step is one PR that leaves the app working, the way Shoppa was built. Steps 1 to 6 already give a usable live map with Ask; the rest of version 1 builds on it.
 
-1. **Skeleton:** create `selfhostit/pusere` from the plasto template, run `rename.sh` and `strip-demo.sh`, add this plan as `docs/plan.md`, and deploy the empty app to the Pi in `pi-home-server/pusere/`.
+1. **Skeleton:** create `selfhostit/pusere` from the plasto template, run `rename.sh` and `strip-demo.sh`, add this plan as `docs/plan.md`, and the deploy files.
 2. **Brand:** name, icon and the two person colors.
 3. **Devices and OwnTracks:** `devices` with hashed tokens, the `/api/app/owntracks` route, `points` and `positions`, the QR setup, and a test that replays recorded OwnTracks payloads.
-4. **The map:** MapLibre with the PMTiles file and the Protomaps style served from the Pi, `get-map.sh`, light and dark, and the OpenStreetMap credit.
+4. **The map:** MapLibre with the PMTiles file and the Protomaps style served by Pusere, `get-map.sh`, light and dark, and the OpenStreetMap credit.
 5. **Now screen:** both people live, the cards, place names from GeoNames, and the stale warning.
 6. **Ask:** `asks`, the push with Share and Not now, the answer page, expiry.
 7. **Privacy controls:** pause, pause recording, share history, keep-for, delete a range, and API rule tests for every row of the privacy table.
-8. **History:** the day view, simplified tracks, the time slider, stays (the job), and places.
+8. **History:** the day view, simplified tracks, the time slider, stays (the job), places, and Ask for a day.
 9. **Export:** a range as GPX and GeoJSON, then the all-data zip and the optional monthly export.
 10. **Google import:** the three formats as streaming readers with sample files in the tests, the preview, background import, skipping duplicates, undo, and importing a Pusere zip.
-11. **Hosting polish:** healthwatch, Glance labels, backup-exclude, and the README rows in `pi-home-server`.
+11. **Hosting polish:** deploy docs, the map download, health check and backup notes.
 12. **README** with phone screenshots, and an entry in the selfhostit docs and installer if Pusere becomes one of the public apps.
 
 ## Version 2 ideas
 
-All nine are agreed for version 2, each as one module from "Adding features later", built one PR at a time after version 1 runs on the Pi. The first five are taken from [Dawarich](https://github.com/Freika/dawarich)'s features; the last four use what already runs on the home server.
+All nine are agreed for version 2, each as one module from "Adding features later", built one PR at a time after version 1 is released. The first five are taken from [Dawarich](https://github.com/Freika/dawarich)'s features; the last four use what already runs on the home server.
 
 | Feature | What it does | Builds on |
 | --- | --- | --- |
@@ -290,29 +301,28 @@ All nine are agreed for version 2, each as one module from "Adding features late
 | Trips | A named range with its route, distance, time, notes and photos | History, plus Immich below |
 | Statistics | Distance per month, countries and cities visited, days in each country, time at home | `points`, GeoNames |
 | Map layers | Heatmap, "places I've been" (fog of war), all routes for a year | MapLibre layers |
-| Immich photos on the map | Photos from Immich on the Pi shown on the day and trip where they were taken, and Immich's photo locations used to fill gaps in history | Immich API key, a worker |
+| Immich photos on the map | Photos from a self-hosted Immich shown on the day and trip where they were taken, and Immich's photo locations used to fill gaps in history | Immich API key, a worker |
 | Home Assistant | Each person as a `device_tracker` in Home Assistant, for presence automations (lights off when you both leave) | A small route Home Assistant polls, or an MQTT bridge |
-| Street addresses | "Bondgenotenlaan 10" instead of "near Leuven", looked up offline | A Belgium-only geocoder (Photon or a small Nominatim) on the Pi, only if the Pi has the memory to spare |
+| Street addresses | "Main Street 10" instead of "near Lyon", looked up offline | A geocoder for your own region (Photon or a small Nominatim), only if the server has the memory to spare |
 | More people | Family and friends with their own visibility per person | `shares` between people instead of "everyone sees everyone" |
 
 ## Progress and decisions
 
-**Now:** step 1, the repo skeleton. **Next:** agree the open decisions below, then step 2. **Blocked:** nothing.
+**Now:** steps 1 and 2 (skeleton, brand). **Next:** step 3, devices and OwnTracks. **Blocked:** the dependency review check needs the repo’s security settings turned on.
 
 - [x] Name chosen: Pusere
-- [x] Base chosen: plasto, hosted on the Pi with a Tailscale sidecar
+- [x] Base chosen: plasto, hosted on your own server with a Tailscale sidecar
 - [x] Background tracking by OwnTracks in HTTP mode, no own Android app in version 1
-- [ ] Default history retention: forever, or 2 years?
-- [ ] Default for "Partner can see my history": on or off?
-- [ ] Map region: Belgium and its neighbours in detail, plus the world at low zoom? Check the file size with `--dry-run`.
-- [ ] Port 8097 on the Pi
-- [ ] Public selfhostit app (docs, installer), or private to the home server for now?
+- [x] History is kept forever by default; each person can choose a shorter period
+- [x] History is private; the partner can ask for specific days, shared one day at a time
+- [x] Map: each install picks its own area in `.env`, in full detail, plus the world at low zoom
+- [x] Public selfhostit app for any two people, like splitwiz, with nothing about any one install in the repo
 
 **Risks**
 
 - **Android kills the tracker.** Some phones, Samsung and Xiaomi especially, stop background apps despite the settings. Mitigation: the stale alert, plus the setup steps on [dontkillmyapp.com](https://dontkillmyapp.com/) for each phone model.
 - **Tailscale turned off on a phone.** Points wait in OwnTracks' queue and arrive later, so history survives, but live position is stale until it reconnects.
 - **Google's export formats change.** Google moved Timeline to the phone in 2024 and changed the export since. Each format has its own reader with sample files in the tests, and the preview shows what was found before anything is written.
-- **A big import on the Pi.** Streaming keeps memory flat; the job runs in the background with progress, and can be undone.
+- **A big import on a small server.** Streaming keeps memory flat; the job runs in the background with progress, and can be undone.
 
 **Sources:** [OwnTracks HTTP mode](https://owntracks.org/booklet/tech/http/) · [OwnTracks on Android](https://owntracks.org/booklet/features/android/) · [Dawarich](https://github.com/Freika/dawarich) · [Google Timeline export formats (Dawarich blog)](https://dawarich.app/blog/whats-inside-your-google-timeline-export/) · [Protomaps getting started](https://docs.protomaps.com/guide/getting-started) · [PMTiles for MapLibre](https://docs.protomaps.com/pmtiles/maplibre) · [plasto](https://github.com/selfhostit/plasto)
