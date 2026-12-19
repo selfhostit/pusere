@@ -171,7 +171,7 @@ Eight collections on top of plasto's `users`, all defined in Go migrations. One 
 
 **Size:** OwnTracks in Significant mode sends roughly 200 to 1,000 points a day per phone. That is under a million rows a year for two people, about 100 to 200 MB of SQLite, so no special storage is needed. A setting caps history per person anyway.
 
-**Place names** come from your own `places` first, then the nearest town from a bundled [GeoNames](https://www.geonames.org/) list (cities with 1,000 or more people, CC BY 4.0). That is a few MB, searched in memory, with no online geocoder. Street addresses wait for version 2 (see there).
+**Place names** come from your own `places` first, then the nearest neighbourhood or town label in the map tiles Pusere already serves (OpenStreetMap data), so there is no online geocoder and nothing extra to download. Statistics that need names on the server (version 2) add a bundled [GeoNames](https://www.geonames.org/) list then. Street addresses wait for version 2 (see there).
 
 **Imports and exports** add one collection, `transfers`: user, kind (import or export), format (google-phone, google-records, google-semantic, pusere, gpx), file, status (preview, running, done, failed, undone), progress, counts, range, error. The file field holds the upload or the finished zip, deleted after use or after 7 days. A unique index on `points` (user, at) makes repeated imports safe.
 
@@ -211,7 +211,7 @@ Use plasto as the base: it already provides sign-in, roles, realtime, Web Push, 
 | [paulmach/orb](https://github.com/paulmach/orb) (Go) | Distances, simplifying tracks, finding stays, GeoJSON output | MIT |
 | [qrcode](https://www.npmjs.com/package/qrcode) (JS) | The OwnTracks setup QR code on the Devices screen | MIT |
 | [Protomaps](https://protomaps.com/) basemap extract | The map itself: the area you choose in full detail (a bounding box in .env), the world at low zoom, in one `.pmtiles` file | ODbL (OpenStreetMap), credited on the map |
-| [GeoNames](https://www.geonames.org/) cities1000 | Nearest-town names, offline | CC BY 4.0, credited in the app |
+| [GeoNames](https://www.geonames.org/) cities1000 (version 2) | Town names for statistics, offline | CC BY 4.0, credited in the app |
 
 **Map file:** `pmtiles extract` cuts a region from Protomaps' free daily planet build. A country-sized extract is roughly 100 MB to a few hundred MB, so run it with `--dry-run` first to see the size. A low-zoom world layer (zoom 0 to 6) adds about 50 MB, so a trip abroad still shows a coarse map. `deploy/get-map.sh` downloads the file once into `pb_data/maps/`, and a yearly re-run refreshes it. It is left out of backups because it can be downloaded again.
 
@@ -281,7 +281,7 @@ Each step is one PR that leaves the app working, the way Shoppa was built. Steps
 2. **Brand:** name, icon and brand colour.
 3. **Devices and OwnTracks:** `devices` with hashed tokens, the `/api/app/owntracks` route, `points` and `positions`, the QR setup, and a test that replays recorded OwnTracks payloads.
 4. **The map:** MapLibre with the PMTiles file and the Protomaps style served by Pusere, `get-map.sh`, light and dark, and the OpenStreetMap credit.
-5. **Now screen:** both people live in their own colours, the cards, place names from GeoNames, and the stale warning.
+5. **Now screen:** both people live in their own colours, the cards, place names from the map's own labels (no lookup leaves the server), and the stale warning.
 6. **Ask:** `asks`, the push with Share and Not now, the answer page, expiry.
 7. **Privacy controls:** pause, pause recording, share history, keep-for, delete a range, and API rule tests for every row of the privacy table.
 8. **History:** the day view, simplified tracks, the time slider, stays (the job), places, and Ask for a day.
@@ -308,7 +308,7 @@ All nine are agreed for version 2, each as one module from "Adding features late
 
 ## Progress and decisions
 
-**Now:** step 4, the map. **Next:** step 5, the Now screen. **Blocked:** nothing.
+**Now:** step 5, the Now screen. **Next:** step 6, Ask. **Blocked:** nothing.
 
 - [x] Name chosen: Pusere
 - [x] Base chosen: plasto, hosted on your own server with a Tailscale sidecar

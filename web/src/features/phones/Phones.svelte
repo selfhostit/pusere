@@ -3,7 +3,7 @@
   import type { RecordModel } from 'pocketbase';
   import QRCode from 'qrcode';
   import { errorMessage, pb } from '../../lib/pb';
-  import { lastSeen } from './lastSeen';
+  import { lastSeen } from '../../lib/time';
 
   interface Device extends RecordModel {
     name: string;
