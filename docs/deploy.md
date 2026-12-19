@@ -46,6 +46,24 @@ Settings live in `.env`: time zone, port, Tailscale, the worker account and the
 image version. Change them and run `docker compose up -d` in the folder (or the
 install script again).
 
+## The map
+
+Pusere serves its own map, so phones never load tiles from anyone else. Download it
+once after installing, from the folder with `docker-compose.yml` and `.env`:
+
+```sh
+# your area in full detail: west,south,east,north (https://bboxfinder.com)
+echo 'PUSERE_MAP_BBOX=4.74,51.83,5.55,52.26' >> .env
+sh get-map.sh   # deploy/get-map.sh in the repo
+```
+
+It extracts your area and the world at low zoom from
+[Protomaps](https://docs.protomaps.com/basemaps/downloads)' daily OpenStreetMap build,
+plus the fonts and icons, into `pb_data/maps` (a town and its surroundings is a few
+tens of MB). It needs Docker and curl, and runs the `pmtiles` tool in a container
+(amd64 and arm64). Run it again now and then to update the map. `pb_data/maps` can be
+left out of backups: it can always be downloaded again.
+
 ## Remote access with Tailscale
 
 1. In the [Tailscale admin console](https://login.tailscale.com/admin/dns), turn on

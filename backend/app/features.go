@@ -7,4 +7,5 @@ import "github.com/pocketbase/pocketbase/core"
 // serve; removing a feature removes its line.
 var features = []func(se *core.ServeEvent){
 	registerOwnTracks, // phones report through OwnTracks
+	registerMaps,      // the map, served from pb_data/maps
 }

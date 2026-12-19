@@ -14,7 +14,7 @@ set -eu
 app=pusere
 repo=${PUSERE_REPO:-selfhostit/pusere}
 dir=${1:-${PUSERE_DIR:-$HOME/$app}}
-files="docker-compose.yml docker-compose.tailscale.yml .env.example"
+files="docker-compose.yml docker-compose.tailscale.yml .env.example get-map.sh"
 
 say() { printf '\033[1m%s\033[0m\n' "$*"; }
 die() { printf 'Error: %s\n' "$*" >&2; exit 1; }
