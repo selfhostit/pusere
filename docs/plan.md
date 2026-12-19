@@ -119,7 +119,7 @@ Each phone runs two apps beside the Pusere web app: **OwnTracks** for background
 **OwnTracks (the tracker)**
 
 - Open source and battery-tuned. The OSS build from F-Droid or GitHub needs no Google Play services.
-- Mode **HTTP**, URL `https://pusere.<tailnet>.ts.net/api/app/owntracks`. The username is the person's Pusere login name and the password is a **device token** that Pusere generates, never the account password, because OwnTracks keeps it on the phone. The Devices screen shows all of this as a QR code that OwnTracks imports.
+- Mode **HTTP**, URL `https://pusere.<tailnet>.ts.net/api/app/owntracks`. The username is the phone's id and the password is a **device token**, both made by Pusere (no email address goes on the phone), never the account password, because OwnTracks keeps it on the phone. The Devices screen shows all of this as a QR code that OwnTracks imports.
 - Monitoring mode **Significant** for everyday use (a fix every few hundred meters, light on battery), or **Move** for a detailed track while traveling. Pusere can switch it with a remote command later.
 - Battery optimisation off for OwnTracks. It keeps a permanent notification while it runs, so it can't track without the person knowing.
 - When the server or the tailnet can't be reached, OwnTracks [queues the points and sends them later](https://owntracks.org/booklet/tech/http/), so history has no gaps after a tunnel or a flight.

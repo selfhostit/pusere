@@ -13,12 +13,14 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "pocketbase": "^0.29.0"
+    "pocketbase": "^0.29.0",
+    "qrcode": "^1.5.4"
   },
   "devDependencies": {
     "@sveltejs/vite-plugin-svelte": "^7.3.1",
     "@tailwindcss/vite": "^4.3.5",
     "@tsconfig/svelte": "^5.0.9",
+    "@types/qrcode": "^1.5.6",
     "prettier": "^3.10.1",
     "prettier-plugin-svelte": "^4.1.1",
     "svelte": "^5.57.3",
