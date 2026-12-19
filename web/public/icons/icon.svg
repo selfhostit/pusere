@@ -1,8 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="112" fill="#4f46e5"/>
-  <g fill="#fff">
-    <rect x="184" y="136" width="144" height="56" rx="28" opacity=".55"/>
-    <rect x="156" y="228" width="200" height="56" rx="28" opacity=".8"/>
-    <rect x="128" y="320" width="256" height="56" rx="28"/>
-  </g>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><title>Pusere</title><rect width="512" height="512" rx="112" fill="#0284c7"/><path d="M256 92c-79 0-142 62-142 139 0 100 142 189 142 189s142-89 142-189c0-77-63-139-142-139z" fill="#fff"/><circle cx="226" cy="230" r="46" fill="#0284c7"/><circle cx="286" cy="230" r="46" fill="#38bdf8" fill-opacity=".85"/></svg>

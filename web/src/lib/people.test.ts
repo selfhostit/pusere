@@ -28,7 +28,7 @@ describe('generatePassword', () => {
 
 describe('inviteText', () => {
   const invite = {
-    appName: 'pusere',
+    appName: 'Pusere',
     address: 'https://home.example.com',
     email: 'sam@example.com',
     password: 'abcd-efgh-jkmn-pqrs',
@@ -37,7 +37,7 @@ describe('inviteText', () => {
   it('has everything they need to sign in', () => {
     expect(inviteText({ ...invite, name: 'Sam' })).toBe(
       [
-        'Hi Sam, here is your account for pusere.',
+        'Hi Sam, here is your account for Pusere.',
         '',
         'Open: https://home.example.com',
         'Email: sam@example.com',
@@ -49,7 +49,7 @@ describe('inviteText', () => {
   });
 
   it('works without a name', () => {
-    expect(inviteText(invite)).toMatch(/^Here is your account for pusere\./);
+    expect(inviteText(invite)).toMatch(/^Here is your account for Pusere\./);
   });
 });
 

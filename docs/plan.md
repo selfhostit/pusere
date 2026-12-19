@@ -278,10 +278,10 @@ Pusere follows DRY, YAGNI and KISS, with each rule tied to a concrete place in t
 Each step is one PR that leaves the app working, the way Shoppa was built. Steps 1 to 6 already give a usable live map with Ask; the rest of version 1 builds on it.
 
 1. **Skeleton:** create `selfhostit/pusere` from the plasto template, run `rename.sh` and `strip-demo.sh`, add this plan as `docs/plan.md`, and the deploy files.
-2. **Brand:** name, icon and the two person colors.
+2. **Brand:** name, icon and brand colour.
 3. **Devices and OwnTracks:** `devices` with hashed tokens, the `/api/app/owntracks` route, `points` and `positions`, the QR setup, and a test that replays recorded OwnTracks payloads.
 4. **The map:** MapLibre with the PMTiles file and the Protomaps style served by Pusere, `get-map.sh`, light and dark, and the OpenStreetMap credit.
-5. **Now screen:** both people live, the cards, place names from GeoNames, and the stale warning.
+5. **Now screen:** both people live in their own colours, the cards, place names from GeoNames, and the stale warning.
 6. **Ask:** `asks`, the push with Share and Not now, the answer page, expiry.
 7. **Privacy controls:** pause, pause recording, share history, keep-for, delete a range, and API rule tests for every row of the privacy table.
 8. **History:** the day view, simplified tracks, the time slider, stays (the job), places, and Ask for a day.
