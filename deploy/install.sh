@@ -1,19 +1,19 @@
 #!/bin/sh
-# Installs or updates plasto on this machine with Docker Compose.
+# Installs or updates pusere on this machine with Docker Compose.
 #
-#   curl -fsSL https://raw.githubusercontent.com/selfhostit/plasto/main/deploy/install.sh | sh
+#   curl -fsSL https://raw.githubusercontent.com/selfhostit/pusere/main/deploy/install.sh | sh
 #
 # or, from a clone, `sh deploy/install.sh [folder]`. It sets up a folder
-# (~/plasto by default) with the compose files and a .env, asks for a Tailscale
+# (~/pusere by default) with the compose files and a .env, asks for a Tailscale
 # auth key the first time (or takes TS_AUTHKEY from the environment), picks a
 # free port (PORT, 8090 by default, or the next one nothing uses), and starts
 # the app. Run it again to update; it keeps your .env (and so the port) and data
 # and replaces the compose files, so keep your settings in .env.
 set -eu
 
-app=plasto
-repo=${PLASTO_REPO:-selfhostit/plasto}
-dir=${1:-${PLASTO_DIR:-$HOME/$app}}
+app=pusere
+repo=${PUSERE_REPO:-selfhostit/pusere}
+dir=${1:-${PUSERE_DIR:-$HOME/$app}}
 files="docker-compose.yml docker-compose.tailscale.yml .env.example"
 
 say() { printf '\033[1m%s\033[0m\n' "$*"; }
@@ -70,15 +70,15 @@ docker info >/dev/null 2>&1 || die "cannot talk to Docker; run this as a user in
 
 here=$(dirname "$0")
 # From a clone, the files next to this script; otherwise those of the newest release,
-# not whatever is on main. PLASTO_REF picks another tag or branch, PLASTO_SOURCE another
+# not whatever is on main. PUSERE_REF picks another tag or branch, PUSERE_SOURCE another
 # place altogether.
 if [ -f "$here/install.sh" ]; then
 	ref="the files in $here"
 else
-	ref=${PLASTO_REF:-$(latest_release || true)}
+	ref=${PUSERE_REF:-$(latest_release || true)}
 	ref=${ref:-main}
 fi
-source=${PLASTO_SOURCE:-https://raw.githubusercontent.com/$repo/$ref/deploy}
+source=${PUSERE_SOURCE:-https://raw.githubusercontent.com/$repo/$ref/deploy}
 
 say "Installing $app ($ref) in $dir"
 mkdir -p "$dir"

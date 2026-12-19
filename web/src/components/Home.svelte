@@ -3,7 +3,6 @@
   import { install } from '../lib/install.svelte';
   import { session } from '../lib/session.svelte';
   import Account from './Account.svelte';
-  import DemoItems from './DemoItems.svelte'; // DEMO
   import Notifications from './Notifications.svelte';
 
   const user = $derived(session.user!);
@@ -29,10 +28,6 @@
       Edit <code class="font-mono text-sm">web/src/components/Home.svelte</code> and save.
     </p>
   </section>
-
-  <!-- DEMO start -->
-  <DemoItems />
-  <!-- DEMO end -->
 
   {#if install.canPrompt}
     <section class="card flex items-center justify-between gap-4">

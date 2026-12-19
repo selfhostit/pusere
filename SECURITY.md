@@ -3,10 +3,7 @@
 ## Report a problem privately
 
 Please don't open a public issue for a security problem. Use **Report a vulnerability** on
-this repository's [Security tab](https://github.com/selfhostit/plasto/security/advisories/new),
-<!-- TEMPLATE start -->
-or write to **kalfasyan@pm.me**
-<!-- TEMPLATE end -->
+this repository's [Security tab](https://github.com/selfhostit/pusere/security/advisories/new),
 with which version (the image tag), what you found, how to reproduce it and what someone
 could do with it.
 
@@ -16,7 +13,7 @@ could do with it.
 - A critical problem, such as reading or changing data that isn't yours or taking over the
   server, is fixed in a new release within 7 days of confirming it. Other problems are fixed
   in a release within 30 days.
-- Once the fix is released, a [security advisory](https://github.com/selfhostit/plasto/security/advisories)
+- Once the fix is released, a [security advisory](https://github.com/selfhostit/pusere/security/advisories)
   says what was wrong, which versions were affected and how to update. It credits you,
   unless you'd rather not be named.
 - There is no bug bounty.

@@ -14,8 +14,8 @@ import (
 	"github.com/pocketbase/pocketbase/core"
 	"github.com/pocketbase/pocketbase/tests"
 
-	_ "github.com/selfhostit/plasto/migrations"
-	"github.com/selfhostit/plasto/push"
+	_ "github.com/selfhostit/pusere/migrations"
+	"github.com/selfhostit/pusere/push"
 )
 
 func newApp(t testing.TB) *tests.TestApp {
