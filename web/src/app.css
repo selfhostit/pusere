@@ -3,10 +3,11 @@
 @theme {
   --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   /* the brand color: change these to restyle every button and link */
-  --color-brand-400: var(--color-indigo-400);
-  --color-brand-500: var(--color-indigo-500);
-  --color-brand-600: var(--color-indigo-600);
-  --color-brand-700: var(--color-indigo-700);
+  --color-brand-400: var(--color-sky-400);
+  --color-brand-500: var(--color-sky-500);
+  /* buttons and links use 600 and 700: one shade darker than sky's own, for 4.5:1 contrast */
+  --color-brand-600: var(--color-sky-700);
+  --color-brand-700: var(--color-sky-800);
 }
 
 @layer base {
