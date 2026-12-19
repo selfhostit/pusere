@@ -5,7 +5,7 @@
 
 services:
   app:
-    image: ${PLASTO_IMAGE:-ghcr.io/selfhostit/plasto:1}
+    image: ${PUSERE_IMAGE:-ghcr.io/selfhostit/pusere:1}
     restart: unless-stopped
     # Run as the owner of ./pb_data, so the data folder stays yours (and a NAS user's).
     user: ${PUID:-1000}:${PGID:-1000}
@@ -16,7 +16,7 @@ services:
       - ./pb_data:/app/pb_data
     environment:
       TZ: ${TZ:-UTC}
-      PLASTO_PUSH_CONTACT: ${PLASTO_PUSH_CONTACT:-}
+      PUSERE_PUSH_CONTACT: ${PUSERE_PUSH_CONTACT:-}
     # No extra privileges: the app needs none, so a bug in it can't use them.
     security_opt: [no-new-privileges:true]
     cap_drop: [ALL]
@@ -25,19 +25,19 @@ services:
     tmpfs: [/tmp]
     mem_limit: 512m
 
-  # Runs one of the workers in workers/, PLASTO_WORKER_SCRIPT (worker.py by default).
+  # Runs one of the workers in workers/, PUSERE_WORKER_SCRIPT (worker.py by default).
   # Enabled with COMPOSE_PROFILES=worker in .env.
   worker:
-    image: ${PLASTO_WORKER_IMAGE:-ghcr.io/selfhostit/plasto-worker:1}
-    command: [python, "${PLASTO_WORKER_SCRIPT:-worker.py}"]
+    image: ${PUSERE_WORKER_IMAGE:-ghcr.io/selfhostit/pusere-worker:1}
+    command: [python, "${PUSERE_WORKER_SCRIPT:-worker.py}"]
     profiles: [worker]
     restart: unless-stopped
     depends_on: [app]
     environment:
       TZ: ${TZ:-UTC}
-      PLASTO_URL: http://app:8090
-      PLASTO_WORKER: ${PLASTO_WORKER:-}
-      PLASTO_WORKER_PASSWORD: ${PLASTO_WORKER_PASSWORD:-}
+      PUSERE_URL: http://app:8090
+      PUSERE_WORKER: ${PUSERE_WORKER:-}
+      PUSERE_WORKER_PASSWORD: ${PUSERE_WORKER_PASSWORD:-}
     # No extra privileges: the app needs none, so a bug in it can't use them.
     security_opt: [no-new-privileges:true]
     cap_drop: [ALL]
