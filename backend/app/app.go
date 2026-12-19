@@ -34,6 +34,9 @@ func Register(app core.App, cfg Config) {
 		}
 		registerWorkerRoutes(se)
 		push.RegisterRoutes(se)
+		for _, register := range features {
+			register(se)
+		}
 
 		// Serve the web app, falling back to index.html for client-side routes.
 		if !se.Router.HasRoute(http.MethodGet, "/{path...}") {

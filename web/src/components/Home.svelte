@@ -4,6 +4,7 @@
   import { session } from '../lib/session.svelte';
   import Account from './Account.svelte';
   import Notifications from './Notifications.svelte';
+  import { cards } from '../features';
 
   const user = $derived(session.user!);
   const version = pb
@@ -22,12 +23,9 @@
     >
   </header>
 
-  <section class="card">
-    <h2 class="font-semibold">Your app starts here</h2>
-    <p class="mt-1 text-zinc-600 dark:text-zinc-400">
-      Edit <code class="font-mono text-sm">web/src/components/Home.svelte</code> and save.
-    </p>
-  </section>
+  {#each cards as Card, i (i)}
+    <Card />
+  {/each}
 
   {#if install.canPrompt}
     <section class="card flex items-center justify-between gap-4">
