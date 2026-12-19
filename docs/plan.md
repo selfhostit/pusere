@@ -308,7 +308,7 @@ All nine are agreed for version 2, each as one module from "Adding features late
 
 ## Progress and decisions
 
-**Now:** steps 1 and 2 (skeleton, brand). **Next:** step 3, devices and OwnTracks. **Blocked:** the dependency review check needs the repo’s security settings turned on.
+**Now:** step 4, the map. **Next:** step 5, the Now screen. **Blocked:** nothing.
 
 - [x] Name chosen: Pusere
 - [x] Base chosen: plasto, hosted on your own server with a Tailscale sidecar
