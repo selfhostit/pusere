@@ -3,7 +3,7 @@
 .PHONY: help setup dev check test build image smoke run clean
 
 VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
-LDFLAGS := -s -w -X github.com/selfhostit/plasto/app.Version=$(VERSION)
+LDFLAGS := -s -w -X github.com/selfhostit/pusere/app.Version=$(VERSION)
 
 help: ## Show the commands
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-8s %s\n", $$1, $$2}'
@@ -32,18 +32,18 @@ test: ## Run all tests
 
 build: ## Build one binary with the web app next to it, in ./dist
 	cd web && npm run build
-	cd backend && CGO_ENABLED=0 go build -trimpath -ldflags="$(LDFLAGS)" -o ../dist/plasto .
+	cd backend && CGO_ENABLED=0 go build -trimpath -ldflags="$(LDFLAGS)" -o ../dist/pusere .
 	rm -rf dist/pb_public && cp -r web/dist dist/pb_public
 
 image: ## Build the app and worker Docker images
-	docker build --build-arg VERSION=$(VERSION) -t plasto:dev .
-	docker build -t plasto-worker:dev workers
+	docker build --build-arg VERSION=$(VERSION) -t pusere:dev .
+	docker build -t pusere-worker:dev workers
 
 smoke: image ## Deploy both images with Docker Compose and check them end to end
-	PLASTO_IMAGE=plasto:dev PLASTO_WORKER_IMAGE=plasto-worker:dev EXPECT_VERSION=$(VERSION) deploy/smoke-test.sh
+	PUSERE_IMAGE=pusere:dev PUSERE_WORKER_IMAGE=pusere-worker:dev EXPECT_VERSION=$(VERSION) deploy/smoke-test.sh
 
 run: image ## Build and run the Docker image on http://localhost:8090
-	docker run --rm -p 127.0.0.1:8090:8090 -v $(CURDIR)/pb_data:/app/pb_data plasto:dev
+	docker run --rm -p 127.0.0.1:8090:8090 -v $(CURDIR)/pb_data:/app/pb_data pusere:dev
 
 clean: ## Remove build output (keeps your data in pb_data)
 	rm -rf dist web/dist backend/tmp

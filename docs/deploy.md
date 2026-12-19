@@ -1,6 +1,6 @@
 # Deploy
 
-A plasto app runs as one container on any Linux machine with Docker: a NAS, a
+A pusere app runs as one container on any Linux machine with Docker: a NAS, a
 Raspberry Pi, a small server. Workers run next to it or on other machines.
 Tailscale gives your devices an `https://` address for it without opening
 anything to the internet.
@@ -12,8 +12,8 @@ anything to the internet.
                      worker on a Pi ──Tailscale────────┘
 ```
 
-Two images are published for amd64, arm64 and armv7: `ghcr.io/selfhostit/plasto` (the
-app) and `ghcr.io/selfhostit/plasto-worker` (the Python workers). A release tag like
+Two images are published for amd64, arm64 and armv7: `ghcr.io/selfhostit/pusere` (the
+app) and `ghcr.io/selfhostit/pusere-worker` (the Python workers). A release tag like
 `v1.2.0` publishes `:1.2.0`, `:1.2`, `:1` and `:latest` of both; installs follow the
 major version (`:1`), so they only update to a release and never to a new major
 version on their own. Every push to `main` publishes `:edge` and the commit
@@ -25,13 +25,13 @@ hash, for trying out what's next. Each image comes with a signed
 On the machine, as a user that can run `docker`:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/selfhostit/plasto/main/deploy/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/selfhostit/pusere/main/deploy/install.sh | sh
 ```
 
-This creates `~/plasto` with the compose files, a `.env` and a `pb_data` folder
+This creates `~/pusere` with the compose files, a `.env` and a `pb_data` folder
 for the database, asks for a Tailscale auth key (press Enter to skip, or set an
 empty `TS_AUTHKEY=` to skip the question), and starts the app. Pass a folder to
-install elsewhere: `... | sh -s /srv/plasto`.
+install elsewhere: `... | sh -s /srv/pusere`.
 
 Then open the app and create your account with the setup code the installer shows
 (it is also in `docker compose logs app`); you become the owner. Only someone who can
@@ -53,7 +53,7 @@ install script again).
 2. Create an [auth key](https://login.tailscale.com/admin/settings/keys) and paste it
    when the install script asks. It is only used for the first sign-in; the
    sidecar keeps its login in `tailscale/`.
-3. The app is now at `https://plasto.<your-tailnet>.ts.net` (the script prints it).
+3. The app is now at `https://pusere.<your-tailnet>.ts.net` (the script prints it).
    The first visit can take a few seconds while the certificate is issued.
 
 On a phone, install the Tailscale app, open that address and add it to the home
@@ -66,15 +66,15 @@ To add Tailscale later, set `TS_AUTHKEY` and uncomment the `COMPOSE_FILE` line i
 ## Updates and versions
 
 ```sh
-cd ~/plasto && docker compose pull && docker compose up -d
+cd ~/pusere && docker compose pull && docker compose up -d
 ```
 
 Updates bring the newest 1.x release, listed with what changed in
 [CHANGELOG.md](../CHANGELOG.md). Running the install script again also refreshes the
-compose files from the newest release (or from `PLASTO_REF`, a tag or branch), which is
+compose files from the newest release (or from `PUSERE_REF`, a tag or branch), which is
 how an install moves to a new major version. To stay on a release line, or go back to a release, set
-`PLASTO_IMAGE` (and `PLASTO_WORKER_IMAGE`) in `.env` to a tag, like
-`ghcr.io/selfhostit/plasto:1` (every 1.x) or `ghcr.io/selfhostit/plasto:1.2.0`. Use `:edge`
+`PUSERE_IMAGE` (and `PUSERE_WORKER_IMAGE`) in `.env` to a tag, like
+`ghcr.io/selfhostit/pusere:1` (every 1.x) or `ghcr.io/selfhostit/pusere:1.2.0`. Use `:edge`
 to follow `main`. Database migrations run on start, so take a backup before going back
 across one.
 
@@ -84,7 +84,7 @@ Every published image has a signed attestation that says which workflow run, in 
 repository and at which commit, built it. With the [GitHub CLI](https://cli.github.com):
 
 ```sh
-gh attestation verify oci://ghcr.io/selfhostit/plasto:latest --repo selfhostit/plasto
+gh attestation verify oci://ghcr.io/selfhostit/pusere:latest --repo selfhostit/pusere
 ```
 
 It fails if the image was not built by this repository's CI, for example if someone pushed one by hand.
@@ -93,7 +93,7 @@ Each image also carries a software bill of materials (SBOM): the list of every p
 inside it, for checking against a new vulnerability yourself:
 
 ```sh
-docker buildx imagetools inspect ghcr.io/selfhostit/plasto:latest --format '{{ json .SBOM }}'
+docker buildx imagetools inspect ghcr.io/selfhostit/pusere:latest --format '{{ json .SBOM }}'
 ```
 
 ### Releasing
@@ -132,12 +132,12 @@ there.
 
 1. In the admin UI, open the **workers** collection and add one with a name and a
    password.
-2. In `.env`, set `PLASTO_WORKER` and `PLASTO_WORKER_PASSWORD` and uncomment
+2. In `.env`, set `PUSERE_WORKER` and `PUSERE_WORKER_PASSWORD` and uncomment
    `COMPOSE_PROFILES=worker`.
 3. Run `docker compose up -d`.
 
 It runs `workers/worker.py`, the starting point for your own worker. To run another
-one, set `PLASTO_WORKER_SCRIPT` in `.env`, for example to `camera.py`. Every `.py`
+one, set `PUSERE_WORKER_SCRIPT` in `.env`, for example to `camera.py`. Every `.py`
 file in `workers/` and every dependency you add with `uv add` is in the worker image.
 
 ### On another machine
@@ -147,9 +147,9 @@ address:
 
 ```sh
 docker run -d --name worker --restart unless-stopped \
-  -e PLASTO_URL=https://plasto.<your-tailnet>.ts.net \
-  -e PLASTO_WORKER=camera -e PLASTO_WORKER_PASSWORD=... -e TZ=Europe/Athens \
-  ghcr.io/selfhostit/plasto-worker python camera.py
+  -e PUSERE_URL=https://pusere.<your-tailnet>.ts.net \
+  -e PUSERE_WORKER=camera -e PUSERE_WORKER_PASSWORD=... -e TZ=Europe/Athens \
+  ghcr.io/selfhostit/pusere-worker python camera.py
 ```
 
 ## Synology NAS
@@ -160,7 +160,7 @@ Needs DSM 7.2 or later with **Container Manager** installed.
    `ssh you@nas.local`.
 2. Install into a shared folder, with `sudo` because Docker on DSM needs it:
    ```sh
-   curl -fsSL https://raw.githubusercontent.com/selfhostit/plasto/main/deploy/install.sh | sudo sh -s /volume1/docker/plasto
+   curl -fsSL https://raw.githubusercontent.com/selfhostit/pusere/main/deploy/install.sh | sudo sh -s /volume1/docker/pusere
    ```
    The data stays owned by your DSM user (`PUID` and `PGID` in `.env`), so you can
    see and back it up in File Station.

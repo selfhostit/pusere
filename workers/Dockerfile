@@ -1,6 +1,6 @@
 # The worker image: the plasto_worker kit, its locked dependencies and the
 # workers in this folder. It runs worker.py unless you give it another command:
-#   docker run ... ghcr.io/selfhostit/plasto-worker python my_worker.py
+#   docker run ... ghcr.io/selfhostit/pusere-worker python my_worker.py
 
 # --- build: resolve the locked dependencies and build the kit's wheel ---
 # Base images and uv are pinned by digest; Dependabot moves the digests weekly.
