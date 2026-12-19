@@ -1,9 +1,143 @@
 <script lang="ts">
-  import Map from '../../lib/map/Map.svelte';
+  import { LngLatBounds, Marker, type Map as MapLibre } from 'maplibre-gl';
+  import { onMount } from 'svelte';
+  import MapView from '../../lib/map/Map.svelte';
+  import { labelsOnMap, nearestPlace } from '../../lib/map/places';
+  import { errorMessage, pb, type User } from '../../lib/pb';
+  import { session } from '../../lib/session.svelte';
+  import { clock, isStale, lastSeen } from '../../lib/time';
+  import { displayName, initials, personColor, type Position } from './people';
+
+  let people = $state<User[]>([]);
+  let positions = $state<Position[]>([]);
+  let map = $state<MapLibre | null>(null);
+  let places = $state<Record<string, string>>({});
+  let now = $state(new Date());
+  let error = $state('');
+
+  const markers: Record<string, Marker> = {};
+  const positionsOf = pb.collection<Position>('positions');
+  const person = (id: string) => people.find((p) => p.id === id);
+
+  // the signed-in person first, then the others as they joined
+  const cards = $derived(
+    [...positions].sort(
+      (a, b) =>
+        Number(b.user === session.user?.id) - Number(a.user === session.user?.id) ||
+        people.findIndex((p) => p.id === a.user) - people.findIndex((p) => p.id === b.user),
+    ),
+  );
+
+  onMount(() => {
+    Promise.all([
+      pb.collection<User>('users').getFullList({ sort: 'created' }),
+      positionsOf.getFullList(),
+    ])
+      .then(([u, p]) => ((people = u), (positions = p)))
+      .catch((err) => (error = errorMessage(err)));
+    // new locations arrive here as the phones report them
+    const unsubscribe = positionsOf.subscribe('*', ({ action, record }) => {
+      positions = positions.filter((p) => p.id !== record.id);
+      if (action !== 'delete') positions = [...positions, record];
+    });
+    const tick = setInterval(() => (now = new Date()), 30_000);
+    return () => {
+      clearInterval(tick);
+      unsubscribe.then((stop) => stop());
+    };
+  });
+
+  function markerElement(p: Position): HTMLElement {
+    const el = document.createElement('div');
+    el.className =
+      'flex size-9 items-center justify-center rounded-full border-2 border-white text-xs font-bold text-white shadow';
+    el.style.background = personColor(people, p.user);
+    el.textContent = initials(displayName(person(p.user)));
+    el.setAttribute('aria-label', displayName(person(p.user)));
+    return el;
+  }
+
+  // keep one marker per person where they are, and fit everyone in view the first time
+  let fitted = false;
+  $effect(() => {
+    if (!map || people.length === 0) return;
+    for (const p of positions) {
+      markers[p.user] ??= new Marker({ element: markerElement(p) })
+        .setLngLat([p.lon, p.lat])
+        .addTo(map);
+      markers[p.user].setLngLat([p.lon, p.lat]);
+      markers[p.user].getElement().style.opacity = isStale(p.at, now) ? '0.5' : '1';
+    }
+    if (!fitted && positions.length > 0) {
+      fitted = true;
+      const bounds = new LngLatBounds();
+      for (const p of positions) bounds.extend([p.lon, p.lat]);
+      map.fitBounds(bounds, { padding: 60, maxZoom: 15, animate: false });
+    }
+  });
+
+  // name the places people are at, from the labels in the tiles the map has loaded
+  $effect(() => {
+    if (!map) return;
+    const m = map;
+    const update = () => {
+      const labels = labelsOnMap(m);
+      const named: Record<string, string> = {};
+      for (const p of positions) named[p.user] = nearestPlace(labels, p.lon, p.lat);
+      places = named;
+    };
+    update();
+    m.on('idle', update);
+    return () => m.off('idle', update);
+  });
+
+  function show(p: Position) {
+    map?.flyTo({ center: [p.lon, p.lat], zoom: Math.max(map.getZoom(), 15) });
+  }
 </script>
 
-<!-- Step 5 puts both people on this map. -->
 <section class="card flex flex-col gap-3">
   <h2 class="font-semibold">Now</h2>
-  <Map />
+  <MapView onready={(m) => (map = m)} />
+  {#if error}<p class="text-sm text-red-600 dark:text-red-400" role="alert">{error}</p>{/if}
+  <ul class="flex flex-col gap-2">
+    {#each cards as p (p.id)}
+      {@const name = displayName(person(p.user))}
+      {@const stale = isStale(p.at, now)}
+      <li>
+        <button
+          class="flex w-full items-center gap-3 rounded-lg p-2 text-left hover:bg-zinc-50 dark:hover:bg-zinc-900"
+          onclick={() => show(p)}
+        >
+          <span
+            class="flex size-9 shrink-0 items-center justify-center rounded-full text-xs font-bold text-white"
+            style:background={personColor(people, p.user)}
+          >
+            {initials(name)}
+          </span>
+          <span class="flex-1">
+            <span class="block font-medium">
+              {p.user === session.user?.id ? 'You' : name}{#if places[p.user]}
+                <span class="font-normal text-zinc-500"> · {places[p.user]}</span>{/if}
+            </span>
+            {#if stale}
+              <span class="block text-sm text-amber-700 dark:text-amber-400">
+                Last seen {clock(p.at)}: the phone may have stopped reporting
+              </span>
+            {:else}
+              <span class="block text-sm text-zinc-500">
+                {lastSeen(p.at, now)}{#if p.battery >= 0}
+                  · {p.battery}%{p.charging ? ', charging' : ''}{/if}{#if p.accuracy > 0}
+                  · within {Math.round(p.accuracy)} m{/if}
+              </span>
+            {/if}
+          </span>
+        </button>
+      </li>
+    {:else}
+      <li class="text-sm text-zinc-500">
+        No locations yet. Add a phone below; it shows up here once OwnTracks reports.
+      </li>
+    {/each}
+  </ul>
 </section>
