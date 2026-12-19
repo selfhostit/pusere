@@ -138,12 +138,13 @@ func TestOwnTracksSkipsALocationItAlreadyHas(t *testing.T) {
 	savePoint(t, a, me.Id, time.Unix(1766150400, 0), 48.85837, 2.294481)
 
 	s := tests.ApiScenario{
-		Method:         http.MethodPost,
-		URL:            "/api/app/owntracks",
-		Body:           strings.NewReader(location),
-		Headers:        map[string]string{"Authorization": basicAuth(device.Id, phoneToken)},
-		ExpectedStatus: http.StatusOK,
-		TestAppFactory: func(testing.TB) *tests.TestApp { return a },
+		Method:          http.MethodPost,
+		URL:             "/api/app/owntracks",
+		Body:            strings.NewReader(location),
+		Headers:         map[string]string{"Authorization": basicAuth(device.Id, phoneToken)},
+		ExpectedStatus:  http.StatusOK,
+		ExpectedContent: []string{`[]`},
+		TestAppFactory:  func(testing.TB) *tests.TestApp { return a },
 		AfterTestFunc: func(t testing.TB, app *tests.TestApp, res *http.Response) {
 			if n := countPoints(t, app, me.Id); n != 1 {
 				t.Errorf("%d points, want 1", n)
