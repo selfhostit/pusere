@@ -18,9 +18,9 @@
 >
   <header class="flex items-center justify-between">
     <h1 class="text-2xl font-bold tracking-tight">Hi {user.name || user.email}</h1>
-    <button class="btn-secondary px-3 py-2 text-sm" onclick={() => session.logout()}
-      >Sign out</button
-    >
+    <button class="btn-secondary px-3 py-2 text-sm" onclick={() => session.logout()}>
+      Sign out
+    </button>
   </header>
 
   {#each cards as Card, i (i)}

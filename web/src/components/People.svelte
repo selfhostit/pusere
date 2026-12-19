@@ -171,13 +171,15 @@
             </div>
             {#if !you && person.role !== 'owner'}
               <div class="flex gap-2">
-                <button class="btn-secondary px-3 py-2 text-sm" onclick={() => reset(person)}
-                  >New password</button
-                >
+                <button class="btn-secondary px-3 py-2 text-sm" onclick={() => reset(person)}>
+                  New password
+                </button>
                 <button
                   class="btn-secondary px-3 py-2 text-sm text-red-600 dark:text-red-400"
-                  onclick={() => remove(person)}>Remove</button
+                  onclick={() => remove(person)}
                 >
+                  Remove
+                </button>
               </div>
             {/if}
           </li>

@@ -59,8 +59,10 @@
     <button
       class="btn-secondary px-3 py-2 text-sm"
       onclick={() => ((open = !open), (done = false), (error = ''))}
-      aria-expanded={open}>Change password</button
+      aria-expanded={open}
     >
+      Change password
+    </button>
   </div>
   {#if done}<p role="status">Your password is changed. Other devices need to sign in again.</p>{/if}
   {#if open}
@@ -101,9 +103,9 @@
   {/if}
   {#if session.isOwner}
     <p>
-      Manage data in the <a class="text-brand-600 underline dark:text-brand-400" href="/_/"
-        >admin page</a
-      >.
+      Manage data in the <a class="text-brand-600 underline dark:text-brand-400" href="/_/">
+        admin page
+      </a>.
     </p>
   {/if}
 </section>
