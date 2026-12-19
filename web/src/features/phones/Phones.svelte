@@ -80,9 +80,9 @@
               · {device.battery}%{device.charging ? ', charging' : ''}{/if}
           </p>
         </div>
-        <button class="btn-secondary px-3 py-1 text-sm" onclick={() => remove(device)}
-          >Remove</button
-        >
+        <button class="btn-secondary px-3 py-1 text-sm" onclick={() => remove(device)}>
+          Remove
+        </button>
       </li>
     {:else}
       <li class="py-2 text-sm text-zinc-500">
