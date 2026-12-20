@@ -1,0 +1,35 @@
+[
+  {
+    "endTime": "2024-03-02T10:00:00.000+01:00",
+    "startTime": "2024-03-02T08:00:00.000+01:00",
+    "visit": {
+      "hierarchyLevel": "0",
+      "topCandidate": {
+        "probability": "0.79",
+        "semanticType": "Work",
+        "placeID": "ChIJmadeup",
+        "placeLocation": "geo:50.100000,4.200000"
+      },
+      "probability": "0.90"
+    }
+  },
+  {
+    "endTime": "2024-03-02T10:30:00.000+01:00",
+    "startTime": "2024-03-02T10:00:00.000+01:00",
+    "activity": {
+      "probability": "0.9",
+      "end": "geo:50.150000,4.250000",
+      "topCandidate": { "type": "walking", "probability": "0.9" },
+      "distanceMeters": "650.5",
+      "start": "geo:50.100000,4.200000"
+    }
+  },
+  {
+    "endTime": "2024-03-02T12:00:00.000+01:00",
+    "startTime": "2024-03-02T10:00:00.000+01:00",
+    "timelinePath": [
+      { "point": "geo:50.120000,4.220000", "durationMinutesOffsetFromStartTime": "10" },
+      { "point": "geo:50.130000,4.230000", "durationMinutesOffsetFromStartTime": "20" }
+    ]
+  }
+]

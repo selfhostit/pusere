@@ -4,6 +4,7 @@
   import { household } from '../../lib/household.svelte';
   import { errorMessage, pb } from '../../lib/pb';
   import { session } from '../../lib/session.svelte';
+  import Import from './Import.svelte';
 
   let format = $state('gpx');
   let from = $state(today());
@@ -70,6 +71,8 @@
       Download all my data
     </button>
   </div>
+
+  <Import />
 
   {#if me}
     <label class="flex-row items-center gap-2 font-normal">

@@ -1,0 +1,28 @@
+{
+  "timelineObjects": [
+    {
+      "placeVisit": {
+        "location": {
+          "latitudeE7": 501000000,
+          "longitudeE7": 42000000,
+          "placeId": "ChIJmadeup",
+          "address": "1 Example Street, Exampletown",
+          "name": "The Bakery"
+        },
+        "duration": { "startTimestamp": "2019-03-02T08:00:00Z", "endTimestamp": "2019-03-02T08:30:00Z" }
+      }
+    },
+    {
+      "activitySegment": {
+        "startLocation": { "latitudeE7": 501000000, "longitudeE7": 42000000 },
+        "endLocation": { "latitudeE7": 501500000, "longitudeE7": 42500000 },
+        "duration": { "startTimestampMs": "1551515400000", "endTimestampMs": "1551517200000" },
+        "waypointPath": { "waypoints": [{ "latE7": 501200000, "lngE7": 42200000 }] },
+        "simplifiedRawPath": {
+          "points": [{ "latE7": 501300000, "lngE7": 42300000, "accuracyMeters": 10, "timestamp": "2019-03-02T08:45:00Z" }]
+        },
+        "activityType": "WALKING"
+      }
+    }
+  ]
+}
