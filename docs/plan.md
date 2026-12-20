@@ -173,7 +173,7 @@ The collections on top of plasto's `users`, all defined in Go migrations. One in
 
 **Place names** come from your own `places` first, then the nearest neighbourhood or town label in the map tiles Pusere already serves (OpenStreetMap data), so there is no online geocoder and nothing extra to download. Statistics that need names on the server (version 2) add a bundled [GeoNames](https://www.geonames.org/) list then. Street addresses wait for version 2 (see there).
 
-**Imports and exports** add one collection, `transfers`: user, kind (import or export), format (google-phone, google-records, google-semantic, pusere, gpx), file, status (preview, running, done, failed, undone), progress, counts, range, error. The file field holds the upload or the finished zip, deleted after use or after 7 days. A unique index on `points` (user, at) makes repeated imports safe.
+**Imports** add one collection, `imports`: user, file\_name, size, format (google-phone, google-ios, google-records, google-semantic, pusere), status (reading, preview, running, done, failed, undone), progress, points, visits, first, last, added\_points, added\_visits, error. The upload sits in `pb_data/imports/<id>` until it has been read. Points and stays it adds link to it, for undo; the (user, at) check on `points` makes repeated imports safe.
 
 **Ask for a day** adds `day_shares`: owner, viewer, day (a calendar date), status (open, shared, declined, expired, revoked), answered\_at. Only a `shared` row lets the viewer read the owner’s points and stays for that day.
 
@@ -191,7 +191,7 @@ Most reads and writes use PocketBase's own collection API with the rules above. 
 | `POST /api/app/devices` | Signed-in person | Adds a device and returns its token and the OwnTracks setup once (the QR code) |
 | `GET /maps/*` | Anyone who can load the web app | The PMTiles map file with HTTP Range requests, plus its fonts and sprites |
 
-Import and export add four routes for the signed-in person's own data: `POST /api/app/imports` (upload a file; returns the preview), `POST /api/app/imports/{id}/confirm`, `POST /api/app/imports/{id}/undo`, (exports are the two download routes above).
+Imports add four routes for the signed-in person's own data: `POST /api/app/imports` (upload a file; the preview follows in the background), `POST /api/app/imports/{id}/confirm`, `/cancel` (before anything was saved) and `/undo` (after).
 
 Ask for a day adds `POST /api/app/day-shares` (ask for a day), `POST /api/app/day-shares/{id}/answer` (share or not now) and `POST /api/app/day-shares/{id}/revoke`.
 
@@ -225,7 +225,7 @@ Pusere runs anywhere Docker runs and stays on; a Raspberry Pi 4 or 5 is enough. 
 - **Map:** `deploy/get-map.sh` downloads the world at low zoom plus one area in full detail, set by `PUSERE_MAP_BBOX` in `.env` (west,south,east,north). A town and its surroundings is a few tens of MB.
 - **Memory:** about 30 MB when idle; `mem_limit: 512m` leaves room for imports.
 - **Backups:** Pusere writes nightly backups to `pb_data/backups/` (7 kept). Copy them off the machine, leaving out the live `*.db` files and `pb_data/maps/` (downloaded again).
-- **Health:** `/api/health` for your own monitoring; the app itself warns its owner when a phone stops reporting.
+- **Health:** `/api/health` for your own monitoring; the Now screen marks a phone that hasn't reported for 3 hours.
 - **Updates:** images for amd64, arm64 and arm/v7 on `ghcr.io/selfhostit/pusere`; installs follow the major version.
 
 Nothing about any one install (place names, addresses, tailnet names, people) goes in this repo: examples use made-up names.
@@ -307,7 +307,7 @@ All nine are agreed for version 2, each as one module from "Adding features late
 
 ## Progress and decisions
 
-**Now:** step 9, export. **Next:** step 10, Google import. **Blocked:** nothing.
+**Now:** step 10, Google import. **Next:** steps 11 and 12, hosting docs and README, then the first release. **Blocked:** nothing.
 
 - [x] Name chosen: Pusere
 - [x] Base chosen: plasto, hosted on your own server with a Tailscale sidecar

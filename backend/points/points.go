@@ -17,12 +17,15 @@ import (
 const (
 	Collection = "points"
 	Positions  = "positions"
+	Stays      = "stays" // visits an import named, deleted with the points of their time
 )
 
 // Sources a point can come from (the points collection's source field).
 const (
 	SourceOwnTracks = "owntracks"
 	SourceAsk       = "ask" // shared from the web app, answering an Ask
+	SourceGoogle    = "google"
+	SourcePusere    = "pusere" // imported from a Pusere export
 )
 
 // Point is one location of one person.
@@ -39,6 +42,7 @@ type Point struct {
 	Charging bool
 	Trigger  string
 	Source   string
+	Import   string // imports record id, for a point an import added
 }
 
 // ErrInvalid is returned for a point outside the map or without a time.
@@ -47,49 +51,88 @@ var ErrInvalid = errors.New("invalid point")
 // Save stores p unless its person already has a point at that second, and moves
 // their live position to p when it is their newest. It reports whether p was new.
 func Save(app core.App, p Point) (bool, error) {
-	if p.User == "" || p.At.IsZero() || p.Lat < -90 || p.Lat > 90 || p.Lon < -180 || p.Lon > 180 {
+	if !valid(p) {
 		return false, ErrInvalid
 	}
-	at, err := types.ParseDateTime(p.At.UTC().Truncate(time.Second))
-	if err != nil {
-		return false, err
-	}
-	created := false
-	err = app.RunInTransaction(func(tx core.App) error {
-		_, err := tx.FindFirstRecordByFilter(Collection, "user = {:user} && at = {:at}",
-			dbx.Params{"user": p.User, "at": at.String()})
-		if err == nil {
-			return nil // already have it, from an earlier post or import
-		}
-		if !errors.Is(err, sql.ErrNoRows) {
-			return err
-		}
+	n, err := SaveBatch(app, []Point{p})
+	return n == 1, err
+}
 
+// SaveBatch stores many points in one transaction, as Save does each, skipping
+// invalid ones and ones already stored. Imports save through it. It returns how
+// many were new.
+func SaveBatch(app core.App, ps []Point) (int, error) {
+	created := 0
+	err := app.RunInTransaction(func(tx core.App) error {
 		col, err := tx.FindCachedCollectionByNameOrId(Collection)
 		if err != nil {
 			return err
 		}
-		rec := core.NewRecord(col)
-		rec.Set("user", p.User)
-		rec.Set("device", p.Device)
-		rec.Set("at", at)
-		rec.Set("lat", p.Lat)
-		rec.Set("lon", p.Lon)
-		rec.Set("accuracy", p.Accuracy)
-		rec.Set("altitude", p.Altitude)
-		rec.Set("speed", p.Speed)
-		rec.Set("course", p.Course)
-		rec.Set("battery", p.Battery)
-		rec.Set("charging", p.Charging)
-		rec.Set("trigger", p.Trigger)
-		rec.Set("source", p.Source)
-		if err := tx.Save(rec); err != nil {
-			return err
+		newest := map[string]*core.Record{}
+		for _, p := range ps {
+			rec, err := saveOne(tx, col, p)
+			if err != nil {
+				return err
+			}
+			if rec == nil {
+				continue
+			}
+			created++
+			if n := newest[p.User]; n == nil || n.GetDateTime("at").Time().Before(rec.GetDateTime("at").Time()) {
+				newest[p.User] = rec
+			}
 		}
-		created = true
-		return movePosition(tx, rec)
+		for _, rec := range newest {
+			if err := movePosition(tx, rec); err != nil {
+				return err
+			}
+		}
+		return nil
 	})
 	return created, err
+}
+
+func valid(p Point) bool {
+	return p.User != "" && !p.At.IsZero() && p.Lat >= -90 && p.Lat <= 90 && p.Lon >= -180 && p.Lon <= 180
+}
+
+// saveOne stores p and returns its record, or nil when it is invalid or already stored.
+func saveOne(tx core.App, col *core.Collection, p Point) (*core.Record, error) {
+	if !valid(p) {
+		return nil, nil
+	}
+	at, err := types.ParseDateTime(p.At.UTC().Truncate(time.Second))
+	if err != nil {
+		return nil, err
+	}
+	var exists int
+	err = tx.DB().Select("count(*)").From(Collection).
+		Where(dbx.HashExp{"user": p.User, "at": at.String()}).Row(&exists)
+	if err != nil {
+		return nil, err
+	}
+	if exists > 0 {
+		return nil, nil // already have it, from an earlier post or import
+	}
+	rec := core.NewRecord(col)
+	rec.Set("user", p.User)
+	rec.Set("device", p.Device)
+	rec.Set("at", at)
+	rec.Set("lat", p.Lat)
+	rec.Set("lon", p.Lon)
+	rec.Set("accuracy", p.Accuracy)
+	rec.Set("altitude", p.Altitude)
+	rec.Set("speed", p.Speed)
+	rec.Set("course", p.Course)
+	rec.Set("battery", p.Battery)
+	rec.Set("charging", p.Charging)
+	rec.Set("trigger", p.Trigger)
+	rec.Set("source", p.Source)
+	rec.Set("import", p.Import)
+	if err := tx.Save(rec); err != nil {
+		return nil, err
+	}
+	return rec, nil
 }
 
 // movePosition points the person's live position at rec, unless it already shows a
@@ -117,7 +160,8 @@ func movePosition(tx core.App, rec *core.Record) error {
 	return tx.Save(pos)
 }
 
-// DeleteRange deletes a person's points from from up to (not including) to, and
+// DeleteRange deletes a person's points (and imported stays) from from up to (not
+// including) to, and
 // moves their live position back to their newest remaining point. A zero from
 // means from the start. It returns how many points were deleted.
 func DeleteRange(app core.App, user string, from, to time.Time) (int64, error) {
@@ -139,8 +183,13 @@ func DeleteRange(app core.App, user string, from, to time.Time) (int64, error) {
 			return err
 		}
 		deleted, _ = res.RowsAffected()
-		if deleted == 0 {
-			return nil
+		// and the visits an import brought for that time
+		_, err = tx.DB().Delete(Stays, dbx.And(
+			dbx.HashExp{"user": user},
+			dbx.NewExp("`from` >= {:from} AND `from` < {:to}", dbx.Params{"from": start.String(), "to": end.String()}),
+		)).Execute()
+		if err != nil || deleted == 0 {
+			return err
 		}
 		return resetPosition(tx, user)
 	})
@@ -164,4 +213,19 @@ func resetPosition(tx core.App, user string) error {
 		return err
 	}
 	return movePosition(tx, newest[0])
+}
+
+// DeleteImport deletes the points an import added and moves the person's live
+// position back to their newest point left. It returns how many were deleted.
+func DeleteImport(app core.App, user, importID string) (int64, error) {
+	var deleted int64
+	err := app.RunInTransaction(func(tx core.App) error {
+		res, err := tx.DB().Delete(Collection, dbx.HashExp{"user": user, "import": importID}).Execute()
+		if err != nil {
+			return err
+		}
+		deleted, _ = res.RowsAffected()
+		return resetPosition(tx, user)
+	})
+	return deleted, err
 }

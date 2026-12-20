@@ -2,6 +2,7 @@ package app
 
 import (
 	"net/http"
+	"sort"
 	"time"
 	_ "time/tzdata" // time zones for days, also in a container without them
 
@@ -60,6 +61,7 @@ func dayBounds(day, tz string) (time.Time, time.Time, error) {
 }
 
 type stayJSON struct {
+	Name string    `json:"name,omitempty"` // from an import
 	Lat  float64   `json:"lat"`
 	Lon  float64   `json:"lon"`
 	From time.Time `json:"from"`
@@ -104,10 +106,46 @@ func track(e *core.RequestEvent) error {
 	for _, p := range geo.Simplify(pts, simplifyTolerance) {
 		out.Track = append(out.Track, [3]float64{p.Lon, p.Lat, float64(p.At.Unix())})
 	}
-	for _, s := range geo.Stays(pts, stayRadius, stayMinimum) {
-		out.Stays = append(out.Stays, stayJSON{Lat: s.Lat, Lon: s.Lon, From: s.From, To: s.To})
+	imported, err := importedStays(e.App, owner, from, to)
+	if err != nil {
+		return e.InternalServerError("", err)
 	}
+	out.Stays = append(out.Stays, imported...)
+	for _, s := range geo.Stays(pts, stayRadius, stayMinimum) {
+		if !overlaps(imported, s.From, s.To) {
+			out.Stays = append(out.Stays, stayJSON{Lat: s.Lat, Lon: s.Lon, From: s.From, To: s.To})
+		}
+	}
+	sort.Slice(out.Stays, func(i, j int) bool { return out.Stays[i].From.Before(out.Stays[j].From) })
 	return e.JSON(http.StatusOK, out)
+}
+
+// importedStays are the visits an import named that start in a range.
+func importedStays(app core.App, user string, from, to time.Time) ([]stayJSON, error) {
+	start, _ := types.ParseDateTime(from.UTC())
+	end, _ := types.ParseDateTime(to.UTC())
+	recs, err := app.FindRecordsByFilter(points.Stays, "user = {:user} && from >= {:start} && from < {:end}", "from", 0, 0,
+		dbx.Params{"user": user, "start": start.String(), "end": end.String()})
+	if err != nil {
+		return nil, err
+	}
+	stays := make([]stayJSON, 0, len(recs))
+	for _, r := range recs {
+		stays = append(stays, stayJSON{
+			Name: r.GetString("name"), Lat: r.GetFloat("lat"), Lon: r.GetFloat("lon"),
+			From: r.GetDateTime("from").Time(), To: r.GetDateTime("to").Time(),
+		})
+	}
+	return stays, nil
+}
+
+func overlaps(stays []stayJSON, from, to time.Time) bool {
+	for _, s := range stays {
+		if from.Before(s.To) && s.From.Before(to) {
+			return true
+		}
+	}
+	return false
 }
 
 // loadTrack is a person's precise enough points from from up to to, oldest first.

@@ -1,0 +1,16 @@
+{
+  "locations": [
+    {
+      "latitudeE7": 501000000,
+      "longitudeE7": 42000000,
+      "accuracy": 20,
+      "altitude": 30,
+      "velocity": 5,
+      "heading": 90,
+      "source": "WIFI",
+      "timestamp": "2019-03-02T07:00:00.123Z"
+    },
+    { "latitudeE7": 501100000, "longitudeE7": 42100000, "accuracy": 15, "timestampMs": "1551510060000" },
+    { "accuracy": 15, "timestamp": "2019-03-02T07:02:00Z" }
+  ]
+}
