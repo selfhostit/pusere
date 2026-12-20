@@ -12,6 +12,7 @@ var features = []func(app core.App){
 	registerPrivacy,   // delete your history, and keep it only as long as you choose
 	registerHistory,   // your days, places, and Ask for a day
 	registerExport,    // your history as GPX, GeoJSON, CSV or one zip
+	registerImports,   // Google Timeline and Pusere imports, undoable
 }
 
 // onServe adds routes when the server starts.
