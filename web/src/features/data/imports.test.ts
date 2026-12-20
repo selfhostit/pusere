@@ -57,8 +57,11 @@ describe('imports', () => {
     expect(canCancel(rec({}))).toBe(true);
     expect(canUndo(rec({ status: 'done' }))).toBe(true);
     expect(canCancel(rec({ status: 'done' }))).toBe(false);
-    expect(canCancel(rec({ status: 'failed' }))).toBe(true);
-    expect(canUndo(rec({ status: 'failed', added_points: 3 }))).toBe(true);
+    // failed while reading: nothing was saved
+    expect(canCancel(rec({ status: 'failed', points: 0, visits: 0 }))).toBe(true);
+    // failed while importing: it may have saved some, so only undo
+    expect(canUndo(rec({ status: 'failed', points: 10 }))).toBe(true);
+    expect(canCancel(rec({ status: 'failed', points: 10 }))).toBe(false);
     expect(canCancel(rec({ status: 'running' }))).toBe(false);
   });
 });

@@ -209,3 +209,19 @@ func TestImportsAreOnlyTheirOwners(t *testing.T) {
 	}
 	s.Test(t)
 }
+
+func TestAnImportThatFailedHalfwayCanOnlyBeUndone(t *testing.T) {
+	a := newApp(t)
+	me, token := addUser(t, a, "alex@example.com", "owner")
+	rec := addImport(t, a, me, "failed") // with a preview of 5 points: it failed while importing
+
+	s := tests.ApiScenario{
+		Method:          http.MethodPost,
+		URL:             "/api/app/imports/" + rec.Id + "/cancel",
+		Headers:         map[string]string{"Authorization": token},
+		ExpectedStatus:  http.StatusConflict,
+		ExpectedContent: []string{`undo it instead`},
+		TestAppFactory:  func(testing.TB) *tests.TestApp { return a },
+	}
+	s.Test(t)
+}

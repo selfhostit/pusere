@@ -55,11 +55,12 @@ export function importStatus(i: ImportRecord): string {
   }
 }
 
-/** Whether a failed import added something that can be undone. */
+/**
+ * Whether an import can be undone: once done, or when it failed after the preview
+ * (it may have saved some points). The server has the same rule (imported in imports.go).
+ */
 export function canUndo(i: ImportRecord): boolean {
-  return (
-    i.status === 'done' || (i.status === 'failed' && (i.added_points > 0 || i.added_visits > 0))
-  );
+  return i.status === 'done' || (i.status === 'failed' && (i.points ?? 0) + (i.visits ?? 0) > 0);
 }
 
 /** Whether an import can be cancelled (and its record removed). */

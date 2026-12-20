@@ -276,14 +276,14 @@ func runImport(app core.App, id string) {
 	if err == nil {
 		err = flush()
 	}
+	rec.Set("added_points", addedPoints)
+	rec.Set("added_visits", addedVisits)
 	if err != nil {
 		failImport(app, rec, err)
 		return
 	}
 	rec.Set("status", "done")
 	rec.Set("progress", 100)
-	rec.Set("added_points", addedPoints)
-	rec.Set("added_visits", addedVisits)
 	if err := app.Save(rec); err != nil {
 		app.Logger().Error("Could not save a finished import", "error", err)
 	}
@@ -317,16 +317,26 @@ func saveVisit(app core.App, stays *core.Collection, user, importID string, v *f
 	return true, app.Save(s)
 }
 
+// imported reports whether an import got as far as saving: then it can only be
+// undone, never cancelled, so nothing it added is left without a way back.
+func imported(rec *core.Record) bool {
+	switch rec.GetString("status") {
+	case "running", "done", "undone":
+		return true
+	case "failed":
+		return rec.GetInt("points")+rec.GetInt("visits") > 0 // it failed after the preview
+	}
+	return false
+}
+
 // cancelImport drops an upload that wasn't imported.
 func cancelImport(e *core.RequestEvent) error {
 	rec, err := ownImport(e)
 	if err != nil {
 		return err
 	}
-	switch rec.GetString("status") {
-	case "preview", "failed":
-	default:
-		return e.Error(http.StatusConflict, "This import can't be cancelled now.", nil)
+	if s := rec.GetString("status"); (s != "preview" && s != "failed") || imported(rec) {
+		return e.Error(http.StatusConflict, "This import can't be cancelled; undo it instead.", nil)
 	}
 	os.Remove(importPath(e.App, rec.Id))
 	if err := e.App.Delete(rec); err != nil {
@@ -341,10 +351,8 @@ func undoImport(e *core.RequestEvent) error {
 	if err != nil {
 		return err
 	}
-	switch rec.GetString("status") {
-	case "done", "failed":
-	default:
-		return e.Error(http.StatusConflict, "Only a finished import can be undone.", nil)
+	if s := rec.GetString("status"); (s != "done" && s != "failed") || !imported(rec) {
+		return e.Error(http.StatusConflict, "Only an import that saved something can be undone.", nil)
 	}
 	if _, err := points.DeleteImport(e.App, e.Auth.Id, rec.Id); err != nil {
 		return e.InternalServerError("", err)
