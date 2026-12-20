@@ -32,7 +32,7 @@ screen, add their name and email, and send them the message it shows with their 
 
 ## What it does
 
-- **Now:** a live map with each of you as a dot in your own colour, and a card for each
+- **Now:** a live map with each of you as a marker in your own colour, and a card for each
   with the place, how long ago the phone reported, the battery and the accuracy.
 - **Ask:** tap Ask on your partner's card. They get a notification with **Share** and
   **Not now**. Sharing sends one fresh location, and the request closes after 15 minutes.
