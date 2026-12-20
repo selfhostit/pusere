@@ -307,7 +307,7 @@ All nine are agreed for version 2, each as one module from "Adding features late
 
 ## Progress and decisions
 
-**Now:** version 1 is done (steps 1 to 12), released as v1.0.0. **Next:** version 2 modules, one PR each. **Blocked:** nothing.
+**Now:** version 1 is done (steps 1 to 12), released as 0.1.0. **Next:** version 2 modules, one PR each. **Blocked:** nothing.
 
 - [x] Name chosen: Pusere
 - [x] Base chosen: plasto, hosted on your own server with a Tailscale sidecar

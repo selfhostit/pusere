@@ -1,11 +1,11 @@
 # Runs the app, and optionally a worker, from the published images. They follow the
-# 1.x releases (`:1`); see docs/deploy.md to pin one release.
+# 0.x releases (`:0`); see docs/deploy.md to pin one release.
 # Settings come from .env next to this file (see .env.example); deploy/install.sh
 # sets everything up. Update with: docker compose pull && docker compose up -d
 
 services:
   app:
-    image: ${PUSERE_IMAGE:-ghcr.io/selfhostit/pusere:1}
+    image: ${PUSERE_IMAGE:-ghcr.io/selfhostit/pusere:0}
     restart: unless-stopped
     # Run as the owner of ./pb_data, so the data folder stays yours (and a NAS user's).
     user: ${PUID:-1000}:${PGID:-1000}
@@ -28,7 +28,7 @@ services:
   # Runs one of the workers in workers/, PUSERE_WORKER_SCRIPT (worker.py by default).
   # Enabled with COMPOSE_PROFILES=worker in .env.
   worker:
-    image: ${PUSERE_WORKER_IMAGE:-ghcr.io/selfhostit/pusere-worker:1}
+    image: ${PUSERE_WORKER_IMAGE:-ghcr.io/selfhostit/pusere-worker:0}
     command: [python, "${PUSERE_WORKER_SCRIPT:-worker.py}"]
     profiles: [worker]
     restart: unless-stopped

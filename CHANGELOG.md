@@ -3,9 +3,9 @@
 What changed in each release of Pusere. Installs update to the newest release; see
 [docs/deploy.md](docs/deploy.md#updates-and-versions).
 
-## v1.0.0 (2026-12-20)
+## Unreleased
 
-The first release: version 1 of [the plan](docs/plan.md).
+## 0.1.0 (2026-12-20)
 
 - Import: your Google Timeline history (the phone export from Android or iPhone, or Takeout's Records.json and monthly files, also zipped) or a Pusere export. See what's in the file first, import it in the background with progress, and undo it in one tap. Points you already have aren't added twice; Google's named visits show as stops in History.
 - Export: any days as GPX, GeoJSON or CSV (also from a day in History), or everything in one zip (GeoJSON, CSV, GPX per year, places and a README), streamed straight from the database. Optionally, a zip of last month saved on the server each month.
