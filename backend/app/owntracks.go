@@ -8,6 +8,7 @@ import (
 	"net"
 	"net/http"
 	"strings"
+	"time"
 
 	"github.com/pocketbase/dbx"
 	"github.com/pocketbase/pocketbase/apis"
@@ -15,6 +16,7 @@ import (
 	"github.com/pocketbase/pocketbase/tools/security"
 	"github.com/pocketbase/pocketbase/tools/types"
 
+	"github.com/selfhostit/pusere/access"
 	"github.com/selfhostit/pusere/formats"
 	"github.com/selfhostit/pusere/points"
 )
@@ -49,7 +51,13 @@ func ownTracksReport(e *core.RequestEvent) error {
 		return e.BadRequestError("Not an OwnTracks message.", nil)
 	}
 	user := device.GetString("user")
-	if isLocation {
+	owner, err := e.App.FindRecordById("users", user)
+	if err != nil {
+		return ownTracksUnauthorized(e)
+	}
+	now := time.Now()
+	// paused with "pause recording": the server drops what the phone sends
+	if isLocation && access.Recording(owner, now) {
 		_, err := points.Save(e.App, points.Point{
 			User: user, Device: device.Id, At: loc.At,
 			Lat: loc.Lat, Lon: loc.Lon, Accuracy: loc.Accuracy, Altitude: loc.Altitude,
@@ -68,7 +76,7 @@ func ownTracksReport(e *core.RequestEvent) error {
 			return e.InternalServerError("", nil)
 		}
 	}
-	friends, err := othersPositions(e.App, user)
+	friends, err := othersPositions(e.App, user, now)
 	if err != nil {
 		return e.InternalServerError("", nil)
 	}
@@ -80,18 +88,20 @@ func ownTracksUnauthorized(e *core.RequestEvent) error {
 	return e.UnauthorizedError("Unknown phone or token.", nil)
 }
 
-// othersPositions is everyone's latest position but user's own.
-func othersPositions(app core.App, user string) ([]formats.OwnTracksFriend, error) {
+// othersPositions is everyone's latest position but user's own, leaving out whoever
+// paused.
+func othersPositions(app core.App, user string, now time.Time) ([]formats.OwnTracksFriend, error) {
 	recs, err := app.FindAllRecords(points.Positions, dbx.Not(dbx.HashExp{"user": user}))
 	if err != nil {
 		return nil, err
 	}
 	friends := make([]formats.OwnTracksFriend, 0, len(recs))
 	for _, p := range recs {
-		name := ""
-		if u, err := app.FindRecordById("users", p.GetString("user")); err == nil {
-			name = displayName(u)
+		u, err := app.FindRecordById("users", p.GetString("user"))
+		if err != nil || !access.SeesLive(user, u, now) {
+			continue
 		}
+		name := displayName(u)
 		friends = append(friends, formats.OwnTracksFriend{
 			ID: p.GetString("user"), Name: name,
 			Lat: p.GetFloat("lat"), Lon: p.GetFloat("lon"), At: p.GetDateTime("at").Time(),

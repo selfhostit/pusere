@@ -9,6 +9,7 @@ var features = []func(app core.App){
 	registerOwnTracks, // phones report through OwnTracks
 	registerMaps,      // the map, served from pb_data/maps
 	registerAsks,      // Ask: a fresh location, shared with one tap
+	registerPrivacy,   // delete your history, and keep it only as long as you choose
 }
 
 // onServe adds routes when the server starts.

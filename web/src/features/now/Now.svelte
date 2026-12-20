@@ -4,7 +4,7 @@
   import MapView from '../../lib/map/Map.svelte';
   import { labelsOnMap, nearestPlace } from '../../lib/map/places';
   import { SHOW_PERSON } from '../../lib/events';
-  import { household, initials } from '../../lib/household.svelte';
+  import { household, initials, isPaused } from '../../lib/household.svelte';
   import { errorMessage, pb } from '../../lib/pb';
   import { session } from '../../lib/session.svelte';
   import { clock, isStale, lastSeen } from '../../lib/time';
@@ -20,9 +20,19 @@
   const markers: Record<string, Marker> = {};
   const positionsOf = pb.collection<Position>('positions');
 
+  // a paused person's last place is never shown, even if it was loaded before they paused
+  const visible = $derived(
+    positions.filter(
+      (p) => p.user === session.user?.id || !isPaused(household.person(p.user), now),
+    ),
+  );
+  const paused = $derived(
+    household.people.filter((p) => p.id !== session.user?.id && isPaused(p, now)),
+  );
+
   // the signed-in person first, then the others as they joined
   const cards = $derived(
-    [...positions].sort(
+    [...visible].sort(
       (a, b) =>
         Number(b.user === session.user?.id) - Number(a.user === session.user?.id) ||
         people.findIndex((p) => p.id === a.user) - people.findIndex((p) => p.id === b.user),
@@ -42,7 +52,7 @@
     });
     const tick = setInterval(() => (now = new Date()), 30_000);
     const onShow = (e: Event) => {
-      const p = positions.find((p) => p.user === (e as CustomEvent<string>).detail);
+      const p = visible.find((p) => p.user === (e as CustomEvent<string>).detail);
       if (p) show(p);
     };
     addEventListener(SHOW_PERSON, onShow);
@@ -67,17 +77,23 @@
   let fitted = false;
   $effect(() => {
     if (!map || people.length === 0) return;
-    for (const p of positions) {
+    for (const user of Object.keys(markers)) {
+      if (!visible.some((p) => p.user === user)) {
+        markers[user].remove();
+        delete markers[user];
+      }
+    }
+    for (const p of visible) {
       markers[p.user] ??= new Marker({ element: markerElement(p) })
         .setLngLat([p.lon, p.lat])
         .addTo(map);
       markers[p.user].setLngLat([p.lon, p.lat]);
       markers[p.user].getElement().style.opacity = isStale(p.at, now) ? '0.5' : '1';
     }
-    if (!fitted && positions.length > 0) {
+    if (!fitted && visible.length > 0) {
       fitted = true;
       const bounds = new LngLatBounds();
-      for (const p of positions) bounds.extend([p.lon, p.lat]);
+      for (const p of visible) bounds.extend([p.lon, p.lat]);
       map.fitBounds(bounds, { padding: 60, maxZoom: 15, animate: false });
     }
   });
@@ -89,7 +105,7 @@
     const update = () => {
       const labels = labelsOnMap(m);
       const named: Record<string, string> = {};
-      for (const p of positions) named[p.user] = nearestPlace(labels, p.lon, p.lat);
+      for (const p of visible) named[p.user] = nearestPlace(labels, p.lon, p.lat);
       places = named;
     };
     update();
@@ -115,7 +131,7 @@
   });
 
   $effect(() => {
-    const p = positions.find((p) => p.user === following);
+    const p = visible.find((p) => p.user === following);
     if (p && map && !map.isMoving()) map.easeTo({ center: [p.lon, p.lat] });
   });
 </script>
@@ -161,10 +177,24 @@
           </span>
         </button>
       </li>
-    {:else}
+    {/each}
+    {#each paused as p (p.id)}
+      <li class="flex items-center gap-3 p-2">
+        <span
+          class="flex size-9 shrink-0 items-center justify-center rounded-full bg-zinc-400 text-xs font-bold text-white"
+        >
+          {initials(household.name(p.id))}
+        </span>
+        <span>
+          <span class="block font-medium">{household.name(p.id)}</span>
+          <span class="block text-sm text-zinc-500">Paused sharing</span>
+        </span>
+      </li>
+    {/each}
+    {#if cards.length === 0 && paused.length === 0}
       <li class="text-sm text-zinc-500">
         No locations yet. Add a phone below; it shows up here once OwnTracks reports.
       </li>
-    {/each}
+    {/if}
   </ul>
 </section>
