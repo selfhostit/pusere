@@ -89,10 +89,10 @@ Version 1 has three screens: **Now**, **History** and **Settings**, plus the Ask
 
 **Export (no lock-in)**
 
-- **Download all my data:** one zip with your points as GeoJSON (Pusere's own format, which Pusere and Dawarich can import), GPX per year (for any map or GIS tool), CSV (for a spreadsheet), your places and stays, and a `README.txt` explaining the fields. A large export is built in the background and announced by push.
+- **Download all my data:** one zip with your points as GeoJSON (Pusere's own format, which Pusere and Dawarich can import), GPX per year (for any map or GIS tool), CSV (for a spreadsheet), the household's places, and a `README.txt` explaining the fields. It is streamed straight from the database while it downloads, so even years of history need no memory or waiting.
 - **Export a range:** a day, a trip or a custom range from History, as GPX or GeoJSON.
 - **Import a Pusere export:** the same Import screen takes a Pusere zip, so moving to a new install, or merging a backup back in, is the same one step.
-- **Automatic monthly export** (optional, off by default): the first of each month, a zip of the last month goes to `pb_data/exports/`, where your own backup can pick it up. That gives plain files that any tool can read, even without Pusere.
+- **Automatic monthly export** (optional, off by default): the first of each month at 04:00, a zip of the last month goes to `pb_data/exports/<user id>/`, where your own backup can pick it up. That gives plain files that any tool can read, even without Pusere.
 
 ## How Ask works
 
@@ -187,11 +187,11 @@ Most reads and writes use PocketBase's own collection API with the rules above. 
 | `POST /api/app/asks` | Signed-in person | Opens an ask to the partner, or returns the one already open. Sends the push |
 | `POST /api/app/asks/{id}/answer` | The person asked | `{share: true, lat, lon, accuracy}` or `{share: false}`. Stores the point with source = ask and notifies the asker |
 | `GET /api/app/track?user=&from=&to=` | Signed-in person, if allowed to see that history | The route as GeoJSON, simplified for the zoom level, plus stays in that range |
-| `GET /api/app/export.gpx` and `export.geojson` | Signed-in person, own history | Downloads a range |
+| `GET /api/app/export?format=gpx\|geojson\|csv&from=&to=&tz=` and `GET /api/app/export.zip` | Signed-in person, own history (or a short-lived file token in `?token=`, so the browser downloads it directly) | Downloads a range, or everything |
 | `POST /api/app/devices` | Signed-in person | Adds a device and returns its token and the OwnTracks setup once (the QR code) |
 | `GET /maps/*` | Anyone who can load the web app | The PMTiles map file with HTTP Range requests, plus its fonts and sprites |
 
-Import and export add four routes for the signed-in person's own data: `POST /api/app/imports` (upload a file; returns the preview), `POST /api/app/imports/{id}/confirm`, `POST /api/app/imports/{id}/undo`, and `POST /api/app/exports` (starts the all-data zip; it appears in `transfers` with a download link when it's ready).
+Import and export add four routes for the signed-in person's own data: `POST /api/app/imports` (upload a file; returns the preview), `POST /api/app/imports/{id}/confirm`, `POST /api/app/imports/{id}/undo`, (exports are the two download routes above).
 
 Ask for a day adds `POST /api/app/day-shares` (ask for a day), `POST /api/app/day-shares/{id}/answer` (share or not now) and `POST /api/app/day-shares/{id}/revoke`.
 
@@ -307,7 +307,7 @@ All nine are agreed for version 2, each as one module from "Adding features late
 
 ## Progress and decisions
 
-**Now:** step 8, history. **Next:** step 9, export. **Blocked:** nothing.
+**Now:** step 9, export. **Next:** step 10, Google import. **Blocked:** nothing.
 
 - [x] Name chosen: Pusere
 - [x] Base chosen: plasto, hosted on your own server with a Tailscale sidecar

@@ -3,6 +3,7 @@
   import { LngLatBounds, Marker, type GeoJSONSource, type Map as MapLibre } from 'maplibre-gl';
   import { onMount } from 'svelte';
   import { addDays, dayRange, formatDay, timeZone, today } from '../../lib/days';
+  import { download } from '../../lib/download';
   import { household } from '../../lib/household.svelte';
   import MapView from '../../lib/map/Map.svelte';
   import { labelsOnMap, nearestPlace, type PlaceLabel } from '../../lib/map/places';
