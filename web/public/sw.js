@@ -1,6 +1,6 @@
 // Service worker: keeps the app shell cached so the app opens instantly, even
 // offline. API calls and the admin UI always go to the network.
-const CACHE = 'shell-v2';
+const CACHE = 'shell-v3';
 const SHELL = ['/', '/manifest.webmanifest', '/icons/icon-192.png'];
 
 self.addEventListener('install', (event) => {
@@ -56,6 +56,8 @@ self.addEventListener('push', (event) => {
     self.registration.showNotification(msg.title, {
       body: msg.body,
       tag: msg.tag,
+      silent: !!msg.silent,
+      actions: msg.actions || [],
       icon: '/icons/icon-192.png',
       badge: '/icons/icon-192.png',
       data: { url: msg.url || '/' },
@@ -66,7 +68,10 @@ self.addEventListener('push', (event) => {
 // Tapping one opens its page, reusing a window that's already open.
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
-  const url = new URL(event.notification.data?.url || '/', self.location.origin).href;
+  // a button (Share, Not now) adds its action, for the app to act on
+  const target = new URL(event.notification.data?.url || '/', self.location.origin);
+  if (event.action) target.searchParams.set('action', event.action);
+  const url = target.href;
   event.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windows) => {
       const open = windows.find((w) => new URL(w.url).origin === self.location.origin);
