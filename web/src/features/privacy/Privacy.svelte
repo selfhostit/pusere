@@ -3,7 +3,8 @@
   import { household, isPaused } from '../../lib/household.svelte';
   import { errorMessage, pb } from '../../lib/pb';
   import { session } from '../../lib/session.svelte';
-  import { dayRange, pausedText, pauseUntil, type PauseFor } from './pause';
+  import { dayRange } from '../../lib/days';
+  import { pausedText, pauseUntil, type PauseFor } from './pause';
 
   const keepChoices = [
     { days: 0, label: 'Forever' },

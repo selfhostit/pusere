@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dayRange, FOREVER, pausedText, pauseUntil } from './pause';
+import { FOREVER, pausedText, pauseUntil } from './pause';
 
 describe('pause', () => {
   const now = new Date(2026, 11, 20, 14, 30);
@@ -17,11 +17,5 @@ describe('pause', () => {
   it('says until when', () => {
     expect(pausedText(FOREVER, now)).toMatch(/turn sharing back on/);
     expect(pausedText(pauseUntil('hour', now), now)).toMatch(/^until \d/);
-  });
-
-  it('turns days into a range of whole days', () => {
-    const r = dayRange('2026-12-12', '2026-12-13');
-    expect(r.from).toEqual(new Date(2026, 11, 12));
-    expect(r.to).toEqual(new Date(2026, 11, 14));
   });
 });
