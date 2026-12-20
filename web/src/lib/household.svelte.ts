@@ -36,6 +36,12 @@ class Household {
   }
 }
 
+/** Whether someone has paused sharing their location (paused_until is in the future). */
+export function isPaused(person: User | undefined, now: Date = new Date()): boolean {
+  const until = person?.paused_until;
+  return !!until && new Date(until.replace(' ', 'T')) > now;
+}
+
 export const household = new Household();
 
 // each person's colour, by the order they joined; the first matches the brand

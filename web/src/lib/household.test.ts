@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { User } from './pb';
-import { displayName, initials, personColor } from './household.svelte';
+import { displayName, initials, isPaused, personColor } from './household.svelte';
 
 const people = [
   { id: 'a', email: 'alex@example.com', name: '' },
@@ -23,5 +23,15 @@ describe('people', () => {
     expect(initials('Sam Lee')).toBe('SL');
     expect(initials('alex')).toBe('AL');
     expect(initials('')).toBe('?');
+  });
+});
+
+describe('isPaused', () => {
+  const now = new Date('2026-12-20T12:00:00Z');
+  it('is paused until the time it ends', () => {
+    expect(isPaused({ paused_until: '2026-12-20 13:00:00.000Z' } as User, now)).toBe(true);
+    expect(isPaused({ paused_until: '2026-12-20 11:00:00.000Z' } as User, now)).toBe(false);
+    expect(isPaused({ paused_until: '' } as User, now)).toBe(false);
+    expect(isPaused(undefined, now)).toBe(false);
   });
 });

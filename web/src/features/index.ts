@@ -4,5 +4,6 @@
 import Ask from './ask/Ask.svelte';
 import Now from './now/Now.svelte';
 import Phones from './phones/Phones.svelte';
+import Privacy from './privacy/Privacy.svelte';
 
-export const cards = [Now, Ask, Phones];
+export const cards = [Now, Ask, Privacy, Phones];

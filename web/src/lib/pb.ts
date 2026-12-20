@@ -7,6 +7,10 @@ export interface User extends RecordModel {
   email: string;
   name: string;
   role: 'owner' | 'member' | '';
+  // privacy choices (backend/migrations/…_privacy.go)
+  paused_until?: string;
+  pause_recording?: boolean;
+  keep_days?: number;
 }
 
 /** Turns an API error into a sentence to show the user. */
