@@ -116,3 +116,52 @@ func movePosition(tx core.App, rec *core.Record) error {
 	}
 	return tx.Save(pos)
 }
+
+// DeleteRange deletes a person's points from from up to (not including) to, and
+// moves their live position back to their newest remaining point. A zero from
+// means from the start. It returns how many points were deleted.
+func DeleteRange(app core.App, user string, from, to time.Time) (int64, error) {
+	var deleted int64
+	err := app.RunInTransaction(func(tx core.App) error {
+		start, err := types.ParseDateTime(from.UTC())
+		if err != nil {
+			return err
+		}
+		end, err := types.ParseDateTime(to.UTC())
+		if err != nil {
+			return err
+		}
+		res, err := tx.DB().Delete(Collection, dbx.And(
+			dbx.HashExp{"user": user},
+			dbx.NewExp("at >= {:from} AND at < {:to}", dbx.Params{"from": start.String(), "to": end.String()}),
+		)).Execute()
+		if err != nil {
+			return err
+		}
+		deleted, _ = res.RowsAffected()
+		if deleted == 0 {
+			return nil
+		}
+		return resetPosition(tx, user)
+	})
+	return deleted, err
+}
+
+// resetPosition puts a person's live position on their newest point, or removes it
+// when they have none left.
+func resetPosition(tx core.App, user string) error {
+	pos, err := tx.FindFirstRecordByData(Positions, "user", user)
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return err
+	}
+	if pos != nil {
+		if err := tx.Delete(pos); err != nil {
+			return err
+		}
+	}
+	newest, err := tx.FindRecordsByFilter(Collection, "user = {:user}", "-at", 1, 0, dbx.Params{"user": user})
+	if err != nil || len(newest) == 0 {
+		return err
+	}
+	return movePosition(tx, newest[0])
+}

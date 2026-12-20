@@ -5,6 +5,7 @@ What changed in each release of Pusere. Installs update to the newest release; s
 
 ## Unreleased
 
+- Privacy: pause sharing for an hour, until tomorrow or until you turn it back on (others see "Paused", also in OwnTracks), optionally without recording; keep your history forever, 2 years, 1 year or 30 days; delete any days of your history. Only you can change these, not the owner.
 - Ask: ask someone where they are; they get a notification with Share and Not now, and sharing sends one fresh location from the web app. An ask closes after 15 minutes, and there's one open ask at a time. Tapping a card on Now follows that person.
 - Now: everyone on the map in their own colour, live as phones report, with cards for the place, how long ago, battery and accuracy; a location older than 3 hours is marked as possibly stopped. Tap a card to go to that person.
 - The map: `deploy/get-map.sh` downloads your area (`PUSERE_MAP_BBOX`) and the world at low zoom, with fonts and icons, and Pusere serves them from `/maps`, in light and dark; phones load nothing from other map servers.
