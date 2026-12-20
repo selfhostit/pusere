@@ -6,6 +6,7 @@
   import Login from './components/Login.svelte';
   import People from './components/People.svelte';
   import Setup from './components/Setup.svelte';
+  import { screens } from './features';
 
   // Signed-out visitors see the setup screen on a new install, the sign-in form otherwise.
   // Anyone already signed in means setup is done.
@@ -13,6 +14,7 @@
   let error = $state('');
   // screens other than Home have an address like #/people, so Back works
   let route = $state(location.hash);
+  const Screen = $derived(screens[route.split('?')[0]]);
 
   async function checkSetup() {
     error = '';
@@ -33,6 +35,8 @@
 {#if session.user}
   {#if route === '#/people' && session.isOwner}
     <People />
+  {:else if Screen}
+    <Screen />
   {:else}
     <Home />
   {/if}

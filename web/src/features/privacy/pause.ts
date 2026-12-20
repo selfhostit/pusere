@@ -26,11 +26,3 @@ export function pausedText(until: string, now: Date = new Date()): string {
     ? `until ${time}`
     : `until ${end.toLocaleDateString([], { weekday: 'short' })} ${time}`;
 }
-
-/** The start and end of whole local days, from and to inclusive (dates as YYYY-MM-DD). */
-export function dayRange(from: string, to: string): { from: Date; to: Date } {
-  const start = new Date(`${from}T00:00:00`);
-  const end = new Date(`${to}T00:00:00`);
-  end.setDate(end.getDate() + 1);
-  return { from: start, to: end };
-}

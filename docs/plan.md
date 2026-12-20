@@ -46,13 +46,13 @@ Version 1 has three screens: **Now**, **History** and **Settings**, plus the Ask
 **Now (live map)**
 
 - Both people on one map, each as a dot in their own color with an accuracy circle. The map updates live through PocketBase realtime subscriptions, with no polling.
-- A card per person: place name ("Home", or the nearest town), "2 min ago", battery and charging, and moving or still.
+- A card per person: place name ("Home", or the nearest neighbourhood or town), "2 min ago", battery and charging, and accuracy.
 - A stale warning when a phone hasn't reported for 3 hours ("Last seen 14:20 near Lyon"), so a killed tracker is noticed.
-- "Follow" keeps the map centered on one person. The map's area is limited to the downloaded region (see Libraries).
+- Tapping a card follows that person: the map stays on them as they move, until you move it yourself.
 
 **History**
 
-- Pick a person and a day (swipe between days) and see the route as a line, with the stops where they stayed 10 minutes or more.
+- Pick a person and a day (‹ › between days) and see the route as a line, with the stops where they stayed 10 minutes or more. Days are in your own time zone; a shared day is in the sharer's.
 - A time slider scrubs through the day and shows where they were at that time.
 - The track is simplified on the server before it is sent, so a busy day loads fast on a phone.
 - Each person can delete their own points for a time range or a whole day.
@@ -143,7 +143,7 @@ Each person controls their own location: the server enforces it in PocketBase AP
 | --- | --- | --- |
 | You | All your own points, places and asks | API rule `user = @request.auth.id` |
 | Your partner | Your latest position, unless you have paused | `positions` rule checks `paused_until` |
-| Your partner | Only the days you chose to share after they asked, never the rest of your history | `points` and `stays` rules check for a shared `day_shares` record for that day |
+| Your partner | Only the days you chose to share after they asked, never the rest of your history | `points` stay readable only by their owner; history is read through `/api/app/track`, which checks `access.SeesDay` for a shared `day_shares` record for that day |
 | OwnTracks on a phone | Writes that phone's points; reads only the partner's latest position | Device token, checked in the `/owntracks` route |
 | The owner in the admin UI (`/_/`) | Everything in the database | PocketBase superuser; the honest limit of any self-hosted app |
 | Anyone outside the tailnet | Nothing | Listens on `127.0.0.1`; Tailscale sidecar only |
@@ -157,17 +157,17 @@ Each person controls their own location: the server enforces it in PocketBase AP
 
 ## Data model
 
-Eight collections on top of plasto's `users`, all defined in Go migrations. One install is one household: everyone signed in is a partner of everyone else.
+The collections on top of plasto's `users`, all defined in Go migrations. One install is one household: everyone signed in is a partner of everyone else.
 
 | Collection | Fields | Notes |
 | --- | --- | --- |
-| `users` (plasto, extended) | color, paused\_until, pause\_recording, keep\_days (0 = forever, the default) | plasto's role, name and push stay as they are |
+| `users` (plasto, extended) | paused\_until, pause\_recording, keep\_days (0 = forever, the default) | plasto's role, name and push stay as they are. Only the person can change these three, not the owner. Colours come from the order people joined |
 | `devices` | user, name, token\_hash, last\_seen, battery, charging, app\_version | One per phone. The token is shown once, when the device is added |
 | `points` | user, device, at, lat, lon, accuracy, altitude, speed, course, battery, charging, connection, trigger, source | Index on (user, at). `source = owntracks, ask, web, google or pusere (an imported export); import links imported points to their import, for undo.` `trigger` keeps OwnTracks' reason (ping, manual, reportLocation) |
-| `positions` | user, point, at, lat, lon, accuracy, battery, charging, moving, place | One row per person, updated by a hook on every new point. The live map subscribes to this small collection, never to `points` |
+| `positions` | user, point, at, lat, lon, accuracy, battery, charging | One row per person, kept on their newest point by `backend/points`. The live map subscribes to this small collection, never to `points` |
 | `asks` | from, to, status, expires, answered\_at, point | status = open, shared, declined or expired |
 | `places` | name, lat, lon, radius, icon, by | Shared by the household. Used for names on cards and in history, later for arrive and leave alerts |
-| `stays` | user, place, lat, lon, from, to | Filled by a job from points: anywhere someone stayed 10 minutes or more within 100 m. Shown as stops in History |
+| `stays` | user, name, address, lat, lon, from, to, import | Only the visits an import brings (Google's named visits). Stops in History are found from the day's points when it's read: anywhere someone stayed 10 minutes or more within 100 m (`geo.Stays`) |
 
 **Size:** OwnTracks in Significant mode sends roughly 200 to 1,000 points a day per phone. That is under a million rows a year for two people, about 100 to 200 MB of SQLite, so no special storage is needed. A setting caps history per person anyway.
 
@@ -199,7 +199,7 @@ Rate limits come from plasto. The `owntracks` route allows a burst big enough fo
 
 ## Libraries
 
-Use plasto as the base: it already provides sign-in, roles, realtime, Web Push, scheduled jobs, nightly backups, the Tailscale sidecar and the locked-down container. On top of it, Pusere adds four libraries and two data files.
+Use plasto as the base: it already provides sign-in, roles, realtime, Web Push, scheduled jobs, nightly backups, the Tailscale sidecar and the locked-down container. On top of it, Pusere adds three libraries and the map data; the little geometry it needs (distances, simplifying a track, finding stays) is its own `backend/geo`.
 
 | Library or data | For | License |
 | --- | --- | --- |
@@ -208,7 +208,6 @@ Use plasto as the base: it already provides sign-in, roles, realtime, Web Push, 
 | [MapLibre GL JS](https://maplibre.org/) | Drawing the map, dots, routes and heatmaps in the web app | BSD-3-Clause |
 | [pmtiles](https://docs.protomaps.com/pmtiles/maplibre) (JS) | Lets MapLibre read map tiles straight from one file on your server, using Range requests | BSD-3-Clause |
 | [@protomaps/basemaps](https://github.com/protomaps/basemaps) + basemaps-assets | Map style in light and dark, with fonts and icons bundled in the image | BSD-3-Clause (style), OFL (fonts) |
-| [paulmach/orb](https://github.com/paulmach/orb) (Go) | Distances, simplifying tracks, finding stays, GeoJSON output | MIT |
 | [qrcode](https://www.npmjs.com/package/qrcode) (JS) | The OwnTracks setup QR code on the Devices screen | MIT |
 | [Protomaps](https://protomaps.com/) basemap extract | The map itself: the area you choose in full detail (a bounding box in .env), the world at low zoom, in one `.pmtiles` file | ODbL (OpenStreetMap), credited on the map |
 | [GeoNames](https://www.geonames.org/) cities1000 (version 2) | Town names for statistics, offline | CC BY 4.0, credited in the app |
@@ -284,7 +283,7 @@ Each step is one PR that leaves the app working, the way Shoppa was built. Steps
 5. **Now screen:** both people live in their own colours, the cards, place names from the map's own labels (no lookup leaves the server), and the stale warning.
 6. **Ask:** `asks`, the push with Share and Not now, the answer page, expiry.
 7. **Privacy controls:** pause, pause recording, share history, keep-for, delete a range, and API rule tests for every row of the privacy table.
-8. **History:** the day view, simplified tracks, the time slider, stays (the job), places, and Ask for a day.
+8. **History:** the day view, simplified tracks, the time slider, stays (found when a day is read), places, and Ask for a day.
 9. **Export:** a range as GPX and GeoJSON, then the all-data zip and the optional monthly export.
 10. **Google import:** the three formats as streaming readers with sample files in the tests, the preview, background import, skipping duplicates, undo, and importing a Pusere zip.
 11. **Hosting polish:** deploy docs, the map download, health check and backup notes.
@@ -308,7 +307,7 @@ All nine are agreed for version 2, each as one module from "Adding features late
 
 ## Progress and decisions
 
-**Now:** step 7, privacy controls. **Next:** step 8, history. **Blocked:** nothing.
+**Now:** step 8, history. **Next:** step 9, export. **Blocked:** nothing.
 
 - [x] Name chosen: Pusere
 - [x] Base chosen: plasto, hosted on your own server with a Tailscale sidecar
