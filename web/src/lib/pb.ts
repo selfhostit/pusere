@@ -11,6 +11,7 @@ export interface User extends RecordModel {
   paused_until?: string;
   pause_recording?: boolean;
   keep_days?: number;
+  monthly_export?: boolean;
 }
 
 /** Turns an API error into a sentence to show the user. */

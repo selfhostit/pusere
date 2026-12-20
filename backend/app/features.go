@@ -11,6 +11,7 @@ var features = []func(app core.App){
 	registerAsks,      // Ask: a fresh location, shared with one tap
 	registerPrivacy,   // delete your history, and keep it only as long as you choose
 	registerHistory,   // your days, places, and Ask for a day
+	registerExport,    // your history as GPX, GeoJSON, CSV or one zip
 }
 
 // onServe adds routes when the server starts.

@@ -5,6 +5,7 @@ What changed in each release of Pusere. Installs update to the newest release; s
 
 ## Unreleased
 
+- Export: any days as GPX, GeoJSON or CSV (also from a day in History), or everything in one zip (GeoJSON, CSV, GPX per year, places and a README), streamed straight from the database. Optionally, a zip of last month saved on the server each month.
 - History: any day's route and stops of 10 minutes or more, with a time slider, distance and place names; name places (Home, Work) for the whole household; delete a day. Others' history stays private: ask for one day, which they share or not (and can take back later).
 - Privacy: pause sharing for an hour, until tomorrow or until you turn it back on (others see "Paused", also in OwnTracks), optionally without recording; keep your history forever, 2 years, 1 year or 30 days; delete any days of your history. Only you can change these, not the owner.
 - Ask: ask someone where they are; they get a notification with Share and Not now, and sharing sends one fresh location from the web app. An ask closes after 15 minutes, and there's one open ask at a time. Tapping a card on Now follows that person.
