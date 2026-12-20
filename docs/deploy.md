@@ -49,7 +49,8 @@ install script again).
 ## The map
 
 Pusere serves its own map, so phones never load tiles from anyone else. Download it
-once after installing, from the folder with `docker-compose.yml` and `.env`:
+from the folder with `docker-compose.yml` and `.env`, either before the first start or
+after it (reload Pusere to see the map):
 
 ```sh
 # your area in full detail: west,south,east,north (https://bboxfinder.com)
@@ -57,12 +58,15 @@ echo 'PUSERE_MAP_BBOX=4.74,51.83,5.55,52.26' >> .env
 sh get-map.sh   # deploy/get-map.sh in the repo
 ```
 
+`PUSERE_MAP_BBOX` is required. `PUSERE_MAP_WORLD_ZOOM` (5 by default) sets how far you can
+zoom into the rest of the world: 5 shows countries and big cities.
+
 It extracts your area and the world at low zoom from
 [Protomaps](https://docs.protomaps.com/basemaps/downloads)' daily OpenStreetMap build,
 plus the fonts and icons, into `pb_data/maps` (a town and its surroundings is a few
 tens of MB). It needs Docker and curl, and runs the `pmtiles` tool in a container
-(amd64 and arm64). Run it again now and then to update the map. `pb_data/maps` can be
-left out of backups: it can always be downloaded again.
+(amd64 and arm64). Run it again about once a year to refresh the map. `pb_data/maps`
+doesn't need to be backed up: it can always be downloaded again.
 
 ## Remote access with Tailscale
 
@@ -80,6 +84,12 @@ answers only there, and plain `http://` is sent on to it.
 
 To add Tailscale later, set `TS_AUTHKEY` and uncomment the `COMPOSE_FILE` line in
 `.env`, then run `docker compose up -d`. `TS_HOSTNAME` sets the name.
+
+### Keep it on your tailnet
+
+Pusere ships no public setup. Never put it behind a public reverse proxy, a Tailscale
+Funnel or any other route from the internet. The app listens on `127.0.0.1` only, so
+only your tailnet reaches it, through the Tailscale sidecar.
 
 ## Updates and versions
 
@@ -136,13 +146,29 @@ a problem: [SECURITY.md](../SECURITY.md).
 The app backs up the database and uploads every night at 03:00 and keeps the
 last 7, in `pb_data/backups`. A backup on the same disk doesn't survive the disk,
 so copy `pb_data` somewhere else too (Hyper Backup on a Synology, `rsync`, or S3
-storage set in the admin UI under Settings > Backups). Encrypt any copy that leaves
-the machine, and leave out the `tailscale` folder: it holds the machine's Tailscale
-key, which lets whoever has it join your tailnet as that machine.
+storage set in the admin UI under Settings > Backups). Leave out the live `*.db` files
+and `pb_data/maps`: the nightly backups hold the database, and the map can be downloaded
+again. Leave out the `tailscale` folder as well: it holds the machine's Tailscale key,
+which lets whoever has it join your tailnet as that machine.
+
+The copies hold your whole location history, so keep them private, and encrypt any copy
+that leaves the machine. The optional monthly export goes to `pb_data/exports/<user id>/`,
+where your copy can pick it up.
 
 To restore, open the admin UI (`/_/`), go to Settings > Backups and restore one.
 To move to another machine, stop the app, copy the whole folder, and start it
 there.
+
+## Imports
+
+A Google Timeline import accepts files up to 2 GB. The upload is kept in `pb_data/imports`
+only until it has been read, then it is deleted. Exports are zips you download; the
+optional monthly export is described under Backups.
+
+## Health
+
+`/api/health` answers while the app is running, for your own monitoring. The app itself
+warns its owner when a phone stops reporting.
 
 ## Workers
 
@@ -184,10 +210,6 @@ Needs DSM 7.2 or later with **Container Manager** installed.
    see and back it up in File Station.
 3. The containers show up in Container Manager, where you can see their logs and
    restart them. Update from SSH as above.
-
-To serve the app on the internet instead of only your tailnet, add a rule under
-Control Panel > Login Portal > Advanced > Reverse Proxy from your HTTPS host name
-to `localhost:8090`. Never do this for apps that show cameras.
 
 ## Raspberry Pi
 
