@@ -308,7 +308,7 @@ All nine are agreed for version 2, each as one module from "Adding features late
 
 ## Progress and decisions
 
-**Now:** step 5, the Now screen. **Next:** step 6, Ask. **Blocked:** nothing.
+**Now:** step 6, Ask. **Next:** step 7, privacy controls. **Blocked:** nothing.
 
 - [x] Name chosen: Pusere
 - [x] Base chosen: plasto, hosted on your own server with a Tailscale sidecar

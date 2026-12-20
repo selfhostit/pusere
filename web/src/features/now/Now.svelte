@@ -3,12 +3,14 @@
   import { onMount } from 'svelte';
   import MapView from '../../lib/map/Map.svelte';
   import { labelsOnMap, nearestPlace } from '../../lib/map/places';
-  import { errorMessage, pb, type User } from '../../lib/pb';
+  import { SHOW_PERSON } from '../../lib/events';
+  import { household, initials } from '../../lib/household.svelte';
+  import { errorMessage, pb } from '../../lib/pb';
   import { session } from '../../lib/session.svelte';
   import { clock, isStale, lastSeen } from '../../lib/time';
-  import { displayName, initials, personColor, type Position } from './people';
+  import type { Position } from './position';
 
-  let people = $state<User[]>([]);
+  const people = $derived(household.people);
   let positions = $state<Position[]>([]);
   let map = $state<MapLibre | null>(null);
   let places = $state<Record<string, string>>({});
@@ -17,7 +19,6 @@
 
   const markers: Record<string, Marker> = {};
   const positionsOf = pb.collection<Position>('positions');
-  const person = (id: string) => people.find((p) => p.id === id);
 
   // the signed-in person first, then the others as they joined
   const cards = $derived(
@@ -29,11 +30,10 @@
   );
 
   onMount(() => {
-    Promise.all([
-      pb.collection<User>('users').getFullList({ sort: 'created' }),
-      positionsOf.getFullList(),
-    ])
-      .then(([u, p]) => ((people = u), (positions = p)))
+    household.start();
+    positionsOf
+      .getFullList()
+      .then((p) => (positions = p))
       .catch((err) => (error = errorMessage(err)));
     // new locations arrive here as the phones report them
     const unsubscribe = positionsOf.subscribe('*', ({ action, record }) => {
@@ -41,8 +41,14 @@
       if (action !== 'delete') positions = [...positions, record];
     });
     const tick = setInterval(() => (now = new Date()), 30_000);
+    const onShow = (e: Event) => {
+      const p = positions.find((p) => p.user === (e as CustomEvent<string>).detail);
+      if (p) show(p);
+    };
+    addEventListener(SHOW_PERSON, onShow);
     return () => {
       clearInterval(tick);
+      removeEventListener(SHOW_PERSON, onShow);
       unsubscribe.then((stop) => stop());
     };
   });
@@ -51,9 +57,9 @@
     const el = document.createElement('div');
     el.className =
       'flex size-9 items-center justify-center rounded-full border-2 border-white text-xs font-bold text-white shadow';
-    el.style.background = personColor(people, p.user);
-    el.textContent = initials(displayName(person(p.user)));
-    el.setAttribute('aria-label', displayName(person(p.user)));
+    el.style.background = household.color(p.user);
+    el.textContent = initials(household.name(p.user));
+    el.setAttribute('aria-label', household.name(p.user));
     return el;
   }
 
@@ -91,9 +97,27 @@
     return () => m.off('idle', update);
   });
 
+  // tapping a card follows that person: the map stays on them as they move, until
+  // you move the map yourself
+  let following = $state('');
+
   function show(p: Position) {
+    following = p.user;
     map?.flyTo({ center: [p.lon, p.lat], zoom: Math.max(map.getZoom(), 15) });
   }
+
+  $effect(() => {
+    if (!map) return;
+    const m = map;
+    const stop = () => (following = '');
+    m.on('dragstart', stop);
+    return () => m.off('dragstart', stop);
+  });
+
+  $effect(() => {
+    const p = positions.find((p) => p.user === following);
+    if (p && map && !map.isMoving()) map.easeTo({ center: [p.lon, p.lat] });
+  });
 </script>
 
 <section class="card flex flex-col gap-3">
@@ -102,7 +126,7 @@
   {#if error}<p class="text-sm text-red-600 dark:text-red-400" role="alert">{error}</p>{/if}
   <ul class="flex flex-col gap-2">
     {#each cards as p (p.id)}
-      {@const name = displayName(person(p.user))}
+      {@const name = household.name(p.user)}
       {@const stale = isStale(p.at, now)}
       <li>
         <button
@@ -111,13 +135,16 @@
         >
           <span
             class="flex size-9 shrink-0 items-center justify-center rounded-full text-xs font-bold text-white"
-            style:background={personColor(people, p.user)}
+            style:background={household.color(p.user)}
           >
             {initials(name)}
           </span>
           <span class="flex-1">
             <span class="block font-medium">
-              {p.user === session.user?.id ? 'You' : name}{#if places[p.user]}
+              {p.user === session.user?.id ? 'You' : name}{#if following === p.user}
+                <span class="text-xs font-normal text-brand-600">
+                  · following
+                </span>{/if}{#if places[p.user]}
                 <span class="font-normal text-zinc-500"> · {places[p.user]}</span>{/if}
             </span>
             {#if stale}
