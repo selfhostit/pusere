@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { User } from '../../lib/pb';
-import { displayName, initials, personColor } from './people';
+import type { User } from './pb';
+import { displayName, initials, personColor } from './household.svelte';
 
 const people = [
   { id: 'a', email: 'alex@example.com', name: '' },

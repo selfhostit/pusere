@@ -22,6 +22,7 @@ const (
 // Sources a point can come from (the points collection's source field).
 const (
 	SourceOwnTracks = "owntracks"
+	SourceAsk       = "ask" // shared from the web app, answering an Ask
 )
 
 // Point is one location of one person.

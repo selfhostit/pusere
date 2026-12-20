@@ -21,9 +21,11 @@ import (
 
 // Phones report through OwnTracks in HTTP mode: each phone is a devices record and
 // signs in with its id and a token that only its owner saw, once.
-func registerOwnTracks(se *core.ServeEvent) {
-	se.Router.POST("/api/app/owntracks", ownTracksReport)
-	se.Router.POST("/api/app/devices", addDevice).Bind(apis.RequireAuth("users"))
+func registerOwnTracks(app core.App) {
+	onServe(app, func(se *core.ServeEvent) {
+		se.Router.POST("/api/app/owntracks", ownTracksReport)
+		se.Router.POST("/api/app/devices", addDevice).Bind(apis.RequireAuth("users"))
+	})
 }
 
 // ownTracksReport stores a location a phone posted and answers with the others'
@@ -88,10 +90,7 @@ func othersPositions(app core.App, user string) ([]formats.OwnTracksFriend, erro
 	for _, p := range recs {
 		name := ""
 		if u, err := app.FindRecordById("users", p.GetString("user")); err == nil {
-			name = u.GetString("name")
-			if name == "" {
-				name = strings.SplitN(u.Email(), "@", 2)[0]
-			}
+			name = displayName(u)
 		}
 		friends = append(friends, formats.OwnTracksFriend{
 			ID: p.GetString("user"), Name: name,
@@ -124,11 +123,7 @@ func addDevice(e *core.RequestEvent) error {
 		return e.BadRequestError("Could not add the phone.", err)
 	}
 
-	name := e.Auth.GetString("name")
-	if name == "" {
-		name = strings.SplitN(e.Auth.Email(), "@", 2)[0]
-	}
-	config := formats.OwnTracksConfig(publicURL(e.Request)+"/api/app/owntracks", device.Id, token, name)
+	config := formats.OwnTracksConfig(publicURL(e.Request)+"/api/app/owntracks", device.Id, token, displayName(e.Auth))
 	link, err := formats.OwnTracksConfigLink(config)
 	if err != nil {
 		return e.InternalServerError("", err)
@@ -141,6 +136,15 @@ func addDevice(e *core.RequestEvent) error {
 		"link":   link,
 		"config": config,
 	})
+}
+
+// displayName is how a person is called in messages: their name, or the part of
+// their email before the @ (as in the web app's people.ts).
+func displayName(u *core.Record) string {
+	if name := strings.TrimSpace(u.GetString("name")); name != "" {
+		return name
+	}
+	return strings.SplitN(u.Email(), "@", 2)[0]
 }
 
 func hashToken(token string) string {

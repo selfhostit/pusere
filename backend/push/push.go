@@ -33,6 +33,17 @@ type Message struct {
 	URL string `json:"url,omitempty"`
 	// Tag makes a newer notification replace an older one with the same tag.
 	Tag string `json:"tag,omitempty"`
+	// Actions are buttons on the notification; tapping one opens URL with
+	// action=<Action> added, so the app can act on it.
+	Actions []Action `json:"actions,omitempty"`
+	// Silent shows it without sound or vibration.
+	Silent bool `json:"silent,omitempty"`
+}
+
+// Action is one button on a notification.
+type Action struct {
+	Action string `json:"action"`
+	Title  string `json:"title"`
 }
 
 type keyPair struct {
