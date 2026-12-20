@@ -10,6 +10,7 @@ var features = []func(app core.App){
 	registerMaps,      // the map, served from pb_data/maps
 	registerAsks,      // Ask: a fresh location, shared with one tap
 	registerPrivacy,   // delete your history, and keep it only as long as you choose
+	registerHistory,   // your days, places, and Ask for a day
 }
 
 // onServe adds routes when the server starts.
