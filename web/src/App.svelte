@@ -2,19 +2,16 @@
   import { onMount } from 'svelte';
   import { errorMessage, pb } from './lib/pb';
   import { session } from './lib/session.svelte';
-  import Home from './components/Home.svelte';
   import Login from './components/Login.svelte';
-  import People from './components/People.svelte';
+  import Shell from './components/Shell.svelte';
   import Setup from './components/Setup.svelte';
-  import { screens } from './features';
 
   // Signed-out visitors see the setup screen on a new install, the sign-in form otherwise.
   // Anyone already signed in means setup is done.
   let setupNeeded = $state<boolean | null>(session.user ? false : null);
   let error = $state('');
-  // screens other than Home have an address like #/people, so Back works
+  // each screen has an address like #/history, so Back works
   let route = $state(location.hash);
-  const Screen = $derived(screens[route.split('?')[0]]);
 
   async function checkSetup() {
     error = '';
@@ -33,13 +30,7 @@
 </script>
 
 {#if session.user}
-  {#if route === '#/people' && session.isOwner}
-    <People />
-  {:else if Screen}
-    <Screen />
-  {:else}
-    <Home />
-  {/if}
+  <Shell route={route.split('?')[0]} />
 {:else if error}
   <main class="mx-auto flex min-h-dvh max-w-sm flex-col items-center justify-center gap-4 px-6">
     <p class="text-center" role="alert">{error}</p>
