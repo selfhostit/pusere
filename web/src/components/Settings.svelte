@@ -1,12 +1,10 @@
 <script lang="ts">
-  import { pb } from '../lib/pb';
+  import { settings } from '../features';
   import { install } from '../lib/install.svelte';
-  import { session } from '../lib/session.svelte';
+  import { pb } from '../lib/pb';
   import Account from './Account.svelte';
   import Notifications from './Notifications.svelte';
-  import { cards } from '../features';
 
-  const user = $derived(session.user!);
   const version = pb
     .send<{ version: string }>('/api/app/info', {})
     .then((i) => i.version)
@@ -14,18 +12,9 @@
 </script>
 
 <main
-  class="mx-auto flex min-h-dvh max-w-md flex-col gap-4 px-4 pt-[max(1.5rem,env(safe-area-inset-top))] pb-8"
+  class="mx-auto flex max-w-md flex-col gap-4 px-4 pt-[max(1.5rem,env(safe-area-inset-top))] pb-8"
 >
-  <header class="flex items-center justify-between">
-    <h1 class="text-2xl font-bold tracking-tight">Hi {user.name || user.email}</h1>
-    <button class="btn-secondary px-3 py-2 text-sm" onclick={() => session.logout()}>
-      Sign out
-    </button>
-  </header>
-
-  {#each cards as Card, i (i)}
-    <Card />
-  {/each}
+  <h1 class="text-2xl font-bold tracking-tight">Settings</h1>
 
   {#if install.canPrompt}
     <section class="card flex items-center justify-between gap-4">
@@ -40,9 +29,13 @@
 
   <Notifications />
 
+  {#each settings as Section, i (i)}
+    <Section />
+  {/each}
+
   <Account />
 
   {#await version then v}
-    {#if v}<p class="mt-auto text-center text-xs text-zinc-400">Version {v}</p>{/if}
+    {#if v}<p class="text-center text-xs text-zinc-500">Version {v}</p>{/if}
   {/await}
 </main>

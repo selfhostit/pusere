@@ -1,6 +1,6 @@
 <script lang="ts">
   import { LngLatBounds, Marker, type Map as MapLibre } from 'maplibre-gl';
-  import { onMount } from 'svelte';
+  import { onMount, type Component } from 'svelte';
   import MapView from '../../lib/map/Map.svelte';
   import { labelsOnMap, nearestPlace } from '../../lib/map/places';
   import { SHOW_PERSON } from '../../lib/events';
@@ -10,6 +10,8 @@
   import { clock, isStale, lastSeen } from '../../lib/time';
   import { onShown } from '../../lib/shown';
   import { isOlderFix, lastContact, type Position } from './position';
+
+  let { personActions = [] }: { personActions?: Component<{ person: string }>[] } = $props();
 
   const people = $derived(household.people);
   let positions = $state<Position[]>([]);
@@ -27,17 +29,18 @@
       (p) => p.user === session.user?.id || !isPaused(household.person(p.user), now),
     ),
   );
-  const paused = $derived(
-    household.people.filter((p) => p.id !== session.user?.id && isPaused(p, now)),
-  );
 
-  // the signed-in person first, then the others as they joined
+  // everyone has a card: the signed-in person first, then the others as they joined
   const cards = $derived(
-    [...visible].sort(
-      (a, b) =>
-        Number(b.user === session.user?.id) - Number(a.user === session.user?.id) ||
-        people.findIndex((p) => p.id === a.user) - people.findIndex((p) => p.id === b.user),
-    ),
+    people
+      .map((p) => ({
+        id: p.id,
+        me: p.id === session.user?.id,
+        name: household.name(p.id),
+        paused: isPaused(p, now),
+        position: visible.find((v) => v.user === p.id),
+      }))
+      .sort((a, b) => Number(b.me) - Number(a.me)),
   );
 
   onMount(() => {
@@ -145,68 +148,95 @@
   });
 </script>
 
-<section class="card flex flex-col gap-3">
-  <h2 class="font-semibold">Now</h2>
-  <MapView onready={(m) => (map = m)} />
-  {#if error}<p class="text-sm text-red-600 dark:text-red-400" role="alert">{error}</p>{/if}
-  <ul class="flex flex-col gap-2">
-    {#each cards as p (p.id)}
-      {@const name = household.name(p.user)}
-      {@const contact = lastContact(p)}
-      {@const stale = isStale(contact, now)}
-      <li>
-        <button
-          class="flex w-full items-center gap-3 rounded-lg p-2 text-left hover:bg-zinc-50 dark:hover:bg-zinc-900"
-          onclick={() => show(p)}
-        >
-          <span
-            class="flex size-9 shrink-0 items-center justify-center rounded-full text-xs font-bold text-white"
-            style:background={household.color(p.user)}
-          >
-            {initials(name)}
-          </span>
-          <span class="flex-1">
-            <span class="block font-medium">
-              {p.user === session.user?.id ? 'You' : name}{#if following === p.user}
-                <span class="text-xs font-normal text-brand-600">
-                  · following
-                </span>{/if}{#if places[p.user]}
-                <span class="font-normal text-zinc-500"> · {places[p.user]}</span>{/if}
-            </span>
-            {#if stale}
-              <span class="block text-sm text-amber-700 dark:text-amber-400">
-                Last seen {clock(contact)}: the phone may have stopped reporting
-              </span>
-            {:else}
-              <span class="block text-sm text-zinc-500">
-                {lastSeen(contact, now)}{#if isOlderFix(p)}{' '}· location from {clock(
-                    p.at,
-                  )}{/if}{#if p.battery >= 0}{' '}· {p.battery}%{p.charging
-                    ? ', charging'
-                    : ''}{/if}{#if p.accuracy > 0}{' '}· within {Math.round(p.accuracy)} m{/if}
-              </span>
-            {/if}
-          </span>
-        </button>
-      </li>
-    {/each}
-    {#each paused as p (p.id)}
-      <li class="flex items-center gap-3 p-2">
-        <span
-          class="flex size-9 shrink-0 items-center justify-center rounded-full bg-zinc-400 text-xs font-bold text-white"
-        >
-          {initials(household.name(p.id))}
-        </span>
-        <span>
-          <span class="block font-medium">{household.name(p.id)}</span>
-          <span class="block text-sm text-zinc-500">Paused sharing</span>
-        </span>
-      </li>
-    {/each}
-    {#if cards.length === 0 && paused.length === 0}
-      <li class="text-sm text-zinc-500">
-        No locations yet. Add a phone below; it shows up here once OwnTracks reports.
-      </li>
+{#snippet details(p: Position)}
+  {@const contact = lastContact(p)}
+  {#if isStale(contact, now)}
+    <span class="block text-sm text-amber-700 dark:text-amber-400">
+      Last seen {clock(contact)}: the phone may have stopped reporting
+    </span>
+  {:else}
+    <span class="block text-sm text-zinc-500 dark:text-zinc-400">
+      {lastSeen(contact, now)}{#if isOlderFix(p)}{' '}· location from {clock(
+          p.at,
+        )}{/if}{#if p.battery >= 0}{' '}· {p.battery}%{p.charging
+          ? ', charging'
+          : ''}{/if}{#if p.accuracy > 0}{' '}· within {Math.round(p.accuracy)} m{/if}
+    </span>
+  {/if}
+{/snippet}
+
+<main class="flex h-full flex-col">
+  <h1 class="sr-only">Now</h1>
+  <MapView class="now-map min-h-0 flex-1" onready={(m) => (map = m)} />
+
+  <!-- everyone, on a sheet over the map's lower edge -->
+  <section
+    class="relative z-10 -mt-4 max-h-[45dvh] shrink-0 overflow-y-auto rounded-t-2xl bg-white shadow-[0_-2px_12px_rgb(0_0_0/0.12)] dark:bg-zinc-950"
+    aria-label="Everyone"
+  >
+    {#if error}
+      <p class="px-4 pt-3 text-center text-sm text-red-600 dark:text-red-400" role="alert">
+        {error}
+      </p>
     {/if}
-  </ul>
-</section>
+    <ul class="mx-auto flex max-w-md flex-col px-2 py-2">
+      {#each cards as c (c.id)}
+        {@const p = c.position}
+        <li class="flex items-center gap-2">
+          <button
+            class="flex min-w-0 flex-1 items-center gap-3 rounded-xl p-2 text-left enabled:hover:bg-zinc-100 dark:enabled:hover:bg-zinc-900"
+            disabled={!p}
+            onclick={() => p && show(p)}
+          >
+            <span
+              class="flex size-10 shrink-0 items-center justify-center rounded-full text-sm font-bold text-white"
+              style:background={p ? household.color(c.id) : 'var(--color-zinc-500)'}
+            >
+              {initials(c.name)}
+            </span>
+            <span class="min-w-0 flex-1">
+              <span class="block font-medium">
+                {c.me ? 'You' : c.name}{#if following === c.id}{' '}<span
+                    class="text-xs font-normal text-brand-600 dark:text-brand-400"
+                  >
+                    · following
+                  </span>{/if}{#if places[c.id]}{' '}<span
+                    class="font-normal text-zinc-500 dark:text-zinc-400"
+                  >
+                    · {places[c.id]}
+                  </span>{/if}
+              </span>
+              {#if p}{@render details(p)}{/if}
+              {#if c.paused}
+                <span class="block text-sm text-zinc-500 dark:text-zinc-400">
+                  {c.me ? "Paused: others don't see where you are" : 'Paused sharing'}
+                </span>
+              {:else if !p}
+                <span class="block text-sm text-zinc-500 dark:text-zinc-400">No location yet</span>
+              {/if}
+            </span>
+          </button>
+          {#if c.me}
+            {#if !p}
+              <a class="btn-primary shrink-0 px-4 py-2 text-sm" href="#/settings">Add your phone</a>
+            {/if}
+          {:else}
+            {#each personActions as Action, i (i)}
+              <Action person={c.id} />
+            {/each}
+          {/if}
+        </li>
+      {/each}
+    </ul>
+  </section>
+</main>
+
+<style>
+  /* keep the map's credit and buttons clear of the sheet and the phone's status bar */
+  :global(.now-map .maplibregl-ctrl-bottom-right) {
+    bottom: 1rem;
+  }
+  :global(.now-map .maplibregl-ctrl-top-right) {
+    top: env(safe-area-inset-top);
+  }
+</style>

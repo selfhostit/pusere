@@ -63,6 +63,9 @@
     >
       Change password
     </button>
+    <button class="btn-secondary px-3 py-2 text-sm" onclick={() => session.logout()}>
+      Sign out
+    </button>
   </div>
   {#if done}<p role="status">Your password is changed. Other devices need to sign in again.</p>{/if}
   {#if open}

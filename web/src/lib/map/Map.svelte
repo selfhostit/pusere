@@ -6,7 +6,10 @@
   import { mapLanguage, mapStyle, type MapFiles } from './style';
 
   // The one map every screen uses; screens draw on it through onready.
-  let { onready }: { onready?: (map: Map) => void } = $props();
+  let {
+    onready,
+    class: size = 'h-80 rounded-2xl',
+  }: { onready?: (map: Map) => void; class?: string } = $props();
 
   let container: HTMLDivElement;
   let files = $state<MapFiles | null>(null);
@@ -41,11 +44,13 @@
   });
 </script>
 
-<div class="relative h-80 overflow-hidden rounded-lg bg-zinc-100 dark:bg-zinc-900">
+<div class="relative overflow-hidden bg-zinc-100 dark:bg-zinc-900 {size}">
   <!-- important: MapLibre's own "position: relative" would win, and leave no height -->
   <div bind:this={container} class="absolute! inset-0"></div>
   {#if files && !files.area && !files.world}
-    <p class="absolute inset-0 flex items-center p-4 text-center text-sm text-zinc-500">
+    <p
+      class="absolute inset-0 flex items-center justify-center p-6 text-center text-sm text-zinc-500"
+    >
       No map yet. On the server, set PUSERE_MAP_BBOX in .env and run deploy/get-map.sh.
     </p>
   {/if}

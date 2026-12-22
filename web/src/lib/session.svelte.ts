@@ -22,6 +22,8 @@ class Session {
   async logout() {
     await forgetPush();
     pb.authStore.clear();
+    // start afresh, so nothing loaded for this person is left for the next one
+    location.replace('/');
   }
 
   /** Checks the saved token is still valid and refreshes the user's details. */

@@ -26,6 +26,8 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url);
   if (req.method !== 'GET' || url.origin !== self.location.origin) return;
   if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/_/')) return;
+  // the map is read in pieces, which the cache can't keep
+  if (url.pathname.endsWith('.pmtiles')) return;
 
   // pages: network first so updates show up, the cached shell when offline
   if (req.mode === 'navigate') {
