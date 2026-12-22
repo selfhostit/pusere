@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="web/public/icons/icon.svg" width="96" alt="">
+<img src="docs/logo.png" width="420" alt="Two smiling map pins, one blue and one pink, waving at each other across a folded map with a dotted route between them">
 
 # Pusere
 
