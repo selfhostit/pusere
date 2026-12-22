@@ -11,9 +11,12 @@ What changed in each release of Pusere. Installs update to the newest release; s
 - Signing in and Settings open faster: the map's code loads only for the screens with a map.
 - The map's buttons follow dark mode.
 
-## 0.1.1 (2026-12-22)
+## 0.1.2 (2026-12-22)
 
 - The map shows again on Now and History: it was there but had no height, so its place stayed empty.
+
+## 0.1.1 (2026-12-22)
+
 - Phones: adding a phone now goes step by step, from the apps to install to the first location arriving, with the switch that OwnTracks 2.6 needs before it takes a setup from a code or link.
 - Now: a phone that lies still is no longer marked as possibly stopped after 3 hours; only one that makes no contact is. When a location is older than the last contact, the card says from when it is.
 - Now, Ask and Phones catch up at once when you come back to the app, instead of showing what they had when it went to the background.
