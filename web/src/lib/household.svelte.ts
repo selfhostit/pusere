@@ -1,6 +1,7 @@
 // Everyone in the household (the users collection), loaded once and kept current,
 // with the name, colour and initials each feature shows them with.
 import { pb, type User } from './pb';
+import { onShown } from './shown';
 
 class Household {
   people = $state<User[]>([]);
@@ -11,10 +12,10 @@ class Household {
     if (this.#started) return;
     this.#started = true;
     const users = pb.collection<User>('users');
-    users
-      .getFullList({ sort: 'created' })
-      .then((u) => (this.people = u))
-      .catch(() => (this.#started = false));
+    const load = () =>
+      users.getFullList({ sort: 'created', requestKey: null }).then((u) => (this.people = u));
+    load().catch(() => (this.#started = false));
+    onShown(() => load().catch(() => {}));
     users.subscribe('*', ({ action, record }) => {
       const i = this.people.findIndex((p) => p.id === record.id);
       if (action === 'delete') this.people = this.people.filter((p) => p.id !== record.id);

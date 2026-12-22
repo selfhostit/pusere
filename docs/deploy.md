@@ -168,7 +168,8 @@ optional monthly export is described under Backups.
 ## Health
 
 `/api/health` answers while the app is running, for your own monitoring. In the app, a
-phone that hasn't reported for 3 hours is marked on the Now screen.
+phone that hasn't made contact for 3 hours is marked on the Now screen. A phone that lies
+still keeps making contact, by sending its last location again.
 
 ## Workers
 

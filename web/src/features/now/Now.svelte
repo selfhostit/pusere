@@ -8,7 +8,8 @@
   import { errorMessage, pb } from '../../lib/pb';
   import { session } from '../../lib/session.svelte';
   import { clock, isStale, lastSeen } from '../../lib/time';
-  import type { Position } from './position';
+  import { onShown } from '../../lib/shown';
+  import { isOlderFix, lastContact, type Position } from './position';
 
   const people = $derived(household.people);
   let positions = $state<Position[]>([]);
@@ -41,10 +42,17 @@
 
   onMount(() => {
     household.start();
-    positionsOf
-      .getFullList()
-      .then((p) => (positions = p))
-      .catch((err) => (error = errorMessage(err)));
+    const load = () =>
+      positionsOf
+        .getFullList({ requestKey: null })
+        .then((p) => {
+          positions = p;
+          now = new Date();
+          error = '';
+        })
+        .catch((err) => (error = errorMessage(err)));
+    load();
+    const stopShown = onShown(load);
     // new locations arrive here as the phones report them
     const unsubscribe = positionsOf.subscribe('*', ({ action, record }) => {
       positions = positions.filter((p) => p.id !== record.id);
@@ -58,6 +66,7 @@
     addEventListener(SHOW_PERSON, onShow);
     return () => {
       clearInterval(tick);
+      stopShown();
       removeEventListener(SHOW_PERSON, onShow);
       unsubscribe.then((stop) => stop());
     };
@@ -88,7 +97,7 @@
         .setLngLat([p.lon, p.lat])
         .addTo(map);
       markers[p.user].setLngLat([p.lon, p.lat]);
-      markers[p.user].getElement().style.opacity = isStale(p.at, now) ? '0.5' : '1';
+      markers[p.user].getElement().style.opacity = isStale(lastContact(p), now) ? '0.5' : '1';
     }
     if (!fitted && visible.length > 0) {
       fitted = true;
@@ -143,7 +152,8 @@
   <ul class="flex flex-col gap-2">
     {#each cards as p (p.id)}
       {@const name = household.name(p.user)}
-      {@const stale = isStale(p.at, now)}
+      {@const contact = lastContact(p)}
+      {@const stale = isStale(contact, now)}
       <li>
         <button
           class="flex w-full items-center gap-3 rounded-lg p-2 text-left hover:bg-zinc-50 dark:hover:bg-zinc-900"
@@ -165,13 +175,15 @@
             </span>
             {#if stale}
               <span class="block text-sm text-amber-700 dark:text-amber-400">
-                Last seen {clock(p.at)}: the phone may have stopped reporting
+                Last seen {clock(contact)}: the phone may have stopped reporting
               </span>
             {:else}
               <span class="block text-sm text-zinc-500">
-                {lastSeen(p.at, now)}{#if p.battery >= 0}
-                  · {p.battery}%{p.charging ? ', charging' : ''}{/if}{#if p.accuracy > 0}
-                  · within {Math.round(p.accuracy)} m{/if}
+                {lastSeen(contact, now)}{#if isOlderFix(p)}{' '}· location from {clock(
+                    p.at,
+                  )}{/if}{#if p.battery >= 0}{' '}· {p.battery}%{p.charging
+                    ? ', charging'
+                    : ''}{/if}{#if p.accuracy > 0}{' '}· within {Math.round(p.accuracy)} m{/if}
               </span>
             {/if}
           </span>
