@@ -65,7 +65,17 @@
           load();
         }
       });
-    return () => unsubscribe.then((stop) => stop());
+    // a link to another day while this screen is open (Look first, a notification)
+    const onHash = () => {
+      const to = historyFromHash(location.hash);
+      if (to.user) person = to.user;
+      if (to.day) day = to.day;
+    };
+    addEventListener('hashchange', onHash);
+    return () => {
+      removeEventListener('hashchange', onHash);
+      unsubscribe.then((stop) => stop());
+    };
   });
 
   async function load() {
@@ -238,12 +248,9 @@
 </script>
 
 <main
-  class="mx-auto flex min-h-dvh max-w-md flex-col gap-4 px-4 pt-[max(1.5rem,env(safe-area-inset-top))] pb-8"
+  class="mx-auto flex max-w-md flex-col gap-4 px-4 pt-[max(1.5rem,env(safe-area-inset-top))] pb-8"
 >
-  <header class="flex items-center gap-3">
-    <a href="#/" class="btn-secondary px-3 py-2 text-sm">Back</a>
-    <h1 class="text-2xl font-bold tracking-tight">History</h1>
-  </header>
+  <h1 class="text-2xl font-bold tracking-tight">History</h1>
 
   <div class="flex flex-wrap gap-2" role="group" aria-label="Whose history">
     {#each household.people as p (p.id)}
@@ -279,7 +286,7 @@
     </button>
   </div>
 
-  <MapView onready={(m) => (map = m)} />
+  <MapView class="h-[42dvh] shrink-0 rounded-2xl" onready={(m) => (map = m)} />
 
   {#if loading}
     <p class="text-sm text-zinc-500">Loading…</p>

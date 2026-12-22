@@ -22,7 +22,7 @@ export function latest(asks: Ask[], from: string, to: string): Ask | undefined {
 
 /** What the asker sees about their ask. */
 export function askStatus(ask: Ask, now: Date = new Date()): string {
-  if (isOpen(ask, now)) return 'Asked, waiting for an answer';
+  if (isOpen(ask, now)) return 'Waiting for an answer';
   if (ask.status === 'shared') return 'Shared their location';
   if (ask.status === 'declined') return "Can't share right now";
   return "Didn't answer";

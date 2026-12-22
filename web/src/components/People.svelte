@@ -19,6 +19,7 @@
   let invite = $state<{ text: string; title: string } | null>(null);
   let copied = $state(false);
   let textarea = $state<HTMLTextAreaElement>();
+  let heading = $state<HTMLElement>();
   const canShare = typeof navigator.share === 'function';
 
   async function load() {
@@ -46,7 +47,7 @@
       }),
     };
     copied = false;
-    scrollTo({ top: 0 });
+    heading?.scrollIntoView();
   }
 
   async function add(e: SubmitEvent) {
@@ -121,11 +122,11 @@
 </script>
 
 <main
-  class="mx-auto flex min-h-dvh max-w-md flex-col gap-4 px-4 pt-[max(1.5rem,env(safe-area-inset-top))] pb-8"
+  class="mx-auto flex max-w-md flex-col gap-4 px-4 pt-[max(1.5rem,env(safe-area-inset-top))] pb-8"
 >
   <header class="flex items-center justify-between">
-    <h1 class="text-2xl font-bold tracking-tight">People</h1>
-    <a class="btn-secondary px-3 py-2 text-sm" href="#/">Back</a>
+    <h1 bind:this={heading} class="text-2xl font-bold tracking-tight">People</h1>
+    <a class="btn-secondary px-3 py-2 text-sm" href="#/settings">Back</a>
   </header>
 
   {#if invite}

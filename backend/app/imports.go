@@ -288,7 +288,7 @@ func runImport(app core.App, id string) {
 		app.Logger().Error("Could not save a finished import", "error", err)
 	}
 	os.Remove(importPath(app, id))
-	push.ToUser(app, user, push.Message{Title: "Your import is done", URL: "/", Tag: "import-" + id})
+	push.ToUser(app, user, push.Message{Title: "Your import is done", URL: "/#/settings", Tag: "import-" + id})
 }
 
 // saveVisit stores a visit as a stay, unless the person has one starting then.
