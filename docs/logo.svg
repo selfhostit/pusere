@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 430" width="900" height="430">
+  <title>Pusere: two map pins waving at each other across a folded map</title>
+  <defs>
+    <!-- a pin, its tip at 0,0 -->
+    <path id="pin" d="M0 0C-22 -34 -84 -84 -84 -148A84 84 0 0 1 84 -148C84 -84 22 -34 0 0Z"/>
+    <clipPath id="map"><path d="M90 292L330 256L570 292L810 256V376L570 412L330 376L90 412Z"/></clipPath>
+  </defs>
+
+  <!-- the folded map they stand on -->
+  <g clip-path="url(#map)">
+    <path d="M90 292L330 256V376L90 412Z" fill="#e0f2fe"/>
+    <path d="M330 256L570 292V412L330 376Z" fill="#bae6fd"/>
+    <path d="M570 292L810 256V376L570 412Z" fill="#e0f2fe"/>
+    <!-- a park, a river and streets -->
+    <path d="M90 372L190 352L236 400L90 420Z" fill="#86efac"/>
+    <path d="M690 262L810 246V312L722 318Z" fill="#86efac"/>
+    <path d="M350 246Q396 306 452 330T556 420" fill="none" stroke="#38bdf8" stroke-width="22"/>
+    <path d="M90 332L330 300L570 340L810 302M270 256L306 400M640 270L664 410" fill="none" stroke="#fff" stroke-width="9"/>
+  </g>
+  <path d="M90 292L330 256L570 292L810 256V376L570 412L330 376L90 412Z" fill="none" stroke="#0369a1" stroke-width="10" stroke-linejoin="round"/>
+  <path d="M330 256V376M570 292V412" stroke="#0369a1" stroke-width="5" stroke-linecap="round" opacity=".35"/>
+
+  <!-- the way between them -->
+  <path d="M262 340Q360 392 452 356T646 340" fill="none" stroke="#0369a1" stroke-width="9" stroke-linecap="round" stroke-dasharray="1 21"/>
+  <ellipse cx="236" cy="336" rx="34" ry="9" fill="#082f49" opacity=".2"/>
+  <ellipse cx="670" cy="336" rx="34" ry="9" fill="#082f49" opacity=".2"/>
+
+  <!-- the blue one, waving -->
+  <path d="M306 176Q346 168 356 124" fill="none" stroke="#0369a1" stroke-width="15" stroke-linecap="round"/>
+  <path d="M166 186Q138 204 142 236" fill="none" stroke="#0369a1" stroke-width="15" stroke-linecap="round"/>
+  <g transform="translate(236 334) rotate(-4)">
+    <use href="#pin" fill="#0284c7" stroke="#0369a1" stroke-width="10"/>
+    <circle cx="0" cy="-148" r="58" fill="#fff"/>
+    <circle cx="-14" cy="-158" r="8" fill="#082f49"/><circle cx="28" cy="-158" r="8" fill="#082f49"/>
+    <path d="M-12 -136Q8 -112 28 -136" fill="none" stroke="#082f49" stroke-width="7" stroke-linecap="round"/>
+    <circle cx="-32" cy="-138" r="8" fill="#fb7185" opacity=".55"/><circle cx="46" cy="-138" r="8" fill="#fb7185" opacity=".55"/>
+  </g>
+  <path d="M376 96Q390 108 388 128M394 78Q414 98 410 128" fill="none" stroke="#38bdf8" stroke-width="7" stroke-linecap="round"/>
+
+  <!-- the pink one, waving back -->
+  <path d="M600 176Q560 168 550 124" fill="none" stroke="#9d174d" stroke-width="15" stroke-linecap="round"/>
+  <path d="M740 186Q768 204 764 236" fill="none" stroke="#9d174d" stroke-width="15" stroke-linecap="round"/>
+  <g transform="translate(670 334) rotate(4)">
+    <use href="#pin" fill="#db2777" stroke="#9d174d" stroke-width="10"/>
+    <circle cx="0" cy="-148" r="58" fill="#fff"/>
+    <path d="M-36 -156q8 -11 16 0M6 -156q8 -11 16 0" fill="none" stroke="#082f49" stroke-width="7" stroke-linecap="round"/>
+    <path d="M-28 -138Q-8 -108 12 -138Z" fill="#082f49" stroke="#082f49" stroke-width="5" stroke-linejoin="round"/>
+    <circle cx="-46" cy="-138" r="8" fill="#fb7185" opacity=".55"/><circle cx="32" cy="-138" r="8" fill="#fb7185" opacity=".55"/>
+  </g>
+  <path d="M530 96Q516 108 518 128M512 78Q492 98 496 128" fill="none" stroke="#f472b6" stroke-width="7" stroke-linecap="round"/>
+
+  <!-- sparkles -->
+  <path d="M453 40l6 14 14 6-14 6-6 14-6-14-14-6 14-6z" fill="#fbbf24"/>
+  <path d="M110 120l5 11 11 5-11 5-5 11-5-11-11-5 11-5z" fill="#fbbf24"/>
+  <path d="M800 110l5 11 11 5-11 5-5 11-5-11-11-5 11-5z" fill="#fbbf24"/>
+</svg>
