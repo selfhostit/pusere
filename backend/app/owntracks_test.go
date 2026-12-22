@@ -154,6 +154,61 @@ func TestOwnTracksSkipsALocationItAlreadyHas(t *testing.T) {
 	s.Test(t)
 }
 
+// A phone that lies still sends the same location again, with the time it was taken:
+// that is contact, so the Now screen must not say it stopped reporting.
+func TestARepeatedLocationCountsAsContact(t *testing.T) {
+	a := newApp(t)
+	me, _ := addUser(t, a, "alex@example.com", "owner")
+	device := addDevice(t, a, me)
+	savePoint(t, a, me.Id, time.Unix(1766150400, 0), 48.85837, 2.294481)
+	start := time.Now().Add(-time.Second)
+
+	s := tests.ApiScenario{
+		Method:          http.MethodPost,
+		URL:             "/api/app/owntracks",
+		Body:            strings.NewReader(location),
+		Headers:         map[string]string{"Authorization": basicAuth(device.Id, phoneToken)},
+		ExpectedStatus:  http.StatusOK,
+		ExpectedContent: []string{`[]`},
+		TestAppFactory:  func(testing.TB) *tests.TestApp { return a },
+		AfterTestFunc: func(t testing.TB, app *tests.TestApp, res *http.Response) {
+			pos, err := app.FindFirstRecordByData(points.Positions, "user", me.Id)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if pos.GetDateTime("reported").Time().Before(start) {
+				t.Errorf("reported %v, want now", pos.GetDateTime("reported"))
+			}
+			if at := pos.GetDateTime("at").Time().Unix(); at != 1766150400 {
+				t.Errorf("the location's own time changed to %d", at)
+			}
+			if pos.GetInt("battery") != 81 || !pos.GetBool("charging") {
+				t.Errorf("battery not updated: %v", pos.FieldsData())
+			}
+		},
+	}
+	s.Test(t)
+}
+
+func TestAQueuedLocationKeepsTheNewerBattery(t *testing.T) {
+	a := newApp(t)
+	me, _ := addUser(t, a, "alex@example.com", "owner")
+	savePoint(t, a, me.Id, time.Unix(2000, 0), 10, 10)
+	if err := points.Reported(a, me.Id, time.Now(), time.Unix(2000, 0), 40, false); err != nil {
+		t.Fatal(err)
+	}
+	if err := points.Reported(a, me.Id, time.Now(), time.Unix(1000, 0), 90, true); err != nil {
+		t.Fatal(err)
+	}
+	pos, err := a.FindFirstRecordByData(points.Positions, "user", me.Id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if pos.GetInt("battery") != 40 || pos.GetBool("charging") {
+		t.Errorf("battery from an older message: %v", pos.FieldsData())
+	}
+}
+
 func TestOwnTracksIgnoresOtherMessages(t *testing.T) {
 	a := newApp(t)
 	me, _ := addUser(t, a, "alex@example.com", "owner")

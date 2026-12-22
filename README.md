@@ -56,9 +56,15 @@ Follow [docs/deploy.md](docs/deploy.md). You need:
 
 ## Set up a phone
 
+In Pusere, open the **Phones** card and tap **Add a phone**: it goes through these steps and
+says when the first location arrives.
+
 1. Install **Tailscale** on the phone, sign in, and turn on **always-on VPN** in Android's
    settings.
-2. Install **OwnTracks** from the Play Store or F-Droid.
+2. Install **OwnTracks** from the Play Store or F-Droid, and allow it the location **all the
+   time**. In its **Preferences > Remote Control**, turn on **Allow external configuration**:
+   since OwnTracks 2.6 it takes a setup from a code or link only with this on. You can turn
+   it off again afterwards.
 3. In Pusere, open the **Phones** card, add a phone, and scan the QR code with OwnTracks.
    Or open the link on the phone.
 4. Turn **battery optimisation off** for OwnTracks. Some phones stop it anyway; see
