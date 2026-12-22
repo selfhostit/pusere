@@ -21,6 +21,12 @@ export function isStale(at: string, now: Date = new Date(), hours = 3): boolean 
   return !at || now.getTime() - parseDate(at).getTime() > hours * 3600 * 1000;
 }
 
+/** The later of two PocketBase dates; either may be empty. */
+export function later(a: string, b: string): string {
+  if (!a || !b) return a || b;
+  return parseDate(a) > parseDate(b) ? a : b;
+}
+
 /** The time of day in this device's locale, e.g. "14:20". */
 export function clock(at: string): string {
   return parseDate(at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });

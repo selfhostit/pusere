@@ -47,7 +47,7 @@ Version 1 has three screens: **Now**, **History** and **Settings**, plus the Ask
 
 - Both people on one map, each as a dot in their own color with an accuracy circle. The map updates live through PocketBase realtime subscriptions, with no polling.
 - A card per person: place name ("Home", or the nearest neighbourhood or town), "2 min ago", battery and charging, and accuracy.
-- A stale warning when a phone hasn't reported for 3 hours ("Last seen 14:20 near Lyon"), so a killed tracker is noticed.
+- A stale warning when a phone hasn't made contact for 3 hours ("Last seen 14:20 near Lyon"), so a killed tracker is noticed.
 - Tapping a card follows that person: the map stays on them as they move, until you move it yourself.
 
 **History**
@@ -119,7 +119,7 @@ Each phone runs two apps beside the Pusere web app: **OwnTracks** for background
 **OwnTracks (the tracker)**
 
 - Open source and battery-tuned. The OSS build from F-Droid or GitHub needs no Google Play services.
-- Mode **HTTP**, URL `https://pusere.<tailnet>.ts.net/api/app/owntracks`. The username is the phone's id and the password is a **device token**, both made by Pusere (no email address goes on the phone), never the account password, because OwnTracks keeps it on the phone. The Devices screen shows all of this as a QR code that OwnTracks imports.
+- Mode **HTTP**, URL `https://pusere.<tailnet>.ts.net/api/app/owntracks`. The username is the phone's id and the password is a **device token**, both made by Pusere (no email address goes on the phone), never the account password, because OwnTracks keeps it on the phone. The Phones card walks through the setup, shows all of this as a QR code or link that OwnTracks imports, and says when the first location arrives. Since OwnTracks 2.6 importing needs **Allow external configuration** (Preferences > Remote Control), which is off by default and can't be switched on by the setup itself.
 - Monitoring mode **Significant** for everyday use (a fix every few hundred meters, light on battery), or **Move** for a detailed track while traveling. Pusere can switch it with a remote command later.
 - Battery optimisation off for OwnTracks. It keeps a permanent notification while it runs, so it can't track without the person knowing.
 - When the server or the tailnet can't be reached, OwnTracks [queues the points and sends them later](https://owntracks.org/booklet/tech/http/), so history has no gaps after a tunnel or a flight.
@@ -164,7 +164,7 @@ The collections on top of plasto's `users`, all defined in Go migrations. One in
 | `users` (plasto, extended) | paused\_until, pause\_recording, keep\_days (0 = forever, the default) | plasto's role, name and push stay as they are. Only the person can change these three, not the owner. Colours come from the order people joined |
 | `devices` | user, name, token\_hash, last\_seen, battery, charging, app\_version | One per phone. The token is shown once, when the device is added |
 | `points` | user, device, at, lat, lon, accuracy, altitude, speed, course, battery, charging, connection, trigger, source | Index on (user, at). `source = owntracks, ask, web, google or pusere (an imported export); import links imported points to their import, for undo.` `trigger` keeps OwnTracks' reason (ping, manual, reportLocation) |
-| `positions` | user, point, at, lat, lon, accuracy, battery, charging | One row per person, kept on their newest point by `backend/points`. The live map subscribes to this small collection, never to `points` |
+| `positions` | user, point, at, reported, lat, lon, accuracy, battery, charging | One row per person, kept on their newest point by `backend/points`. `reported` is when the phone last made contact: a phone that lies still repeats its last location with that location's time, so the stale warning goes by the later of `at` and `reported`. The live map subscribes to this small collection, never to `points` |
 | `asks` | from, to, status, expires, answered\_at, point | status = open, shared, declined or expired |
 | `places` | name, lat, lon, radius, icon, by | Shared by the household. Used for names on cards and in history, later for arrive and leave alerts |
 | `stays` | user, name, address, lat, lon, from, to, import | Only the visits an import brings (Google's named visits). Stops in History are found from the day's points when it's read: anywhere someone stayed 10 minutes or more within 100 m (`geo.Stays`) |

@@ -160,6 +160,26 @@ func movePosition(tx core.App, rec *core.Record) error {
 	return tx.Save(pos)
 }
 
+// Reported notes on a person's live position that their phone made contact at now,
+// also when it only repeated a location it had sent before. battery (-1 when
+// unknown) and charging are from the message about the location at at; an older one
+// from the phone's queue doesn't change them.
+func Reported(app core.App, user string, now, at time.Time, battery int, charging bool) error {
+	pos, err := app.FindFirstRecordByData(Positions, "user", user)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	pos.Set("reported", now)
+	if battery >= 0 && !at.Truncate(time.Second).Before(pos.GetDateTime("at").Time()) {
+		pos.Set("battery", battery)
+		pos.Set("charging", charging)
+	}
+	return app.Save(pos)
+}
+
 // DeleteRange deletes a person's points (and imported stays) from from up to (not
 // including) to, and
 // moves their live position back to their newest remaining point. A zero from

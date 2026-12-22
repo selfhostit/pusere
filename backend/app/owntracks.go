@@ -67,6 +67,9 @@ func ownTracksReport(e *core.RequestEvent) error {
 		if err != nil {
 			return e.BadRequestError("Could not save the location.", nil)
 		}
+		if err := points.Reported(e.App, user, now, loc.At, loc.Battery, loc.Charging); err != nil {
+			return e.InternalServerError("", nil)
+		}
 		device.Set("last_seen", types.NowDateTime())
 		if loc.Battery >= 0 {
 			device.Set("battery", loc.Battery)

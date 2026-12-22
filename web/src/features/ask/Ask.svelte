@@ -4,6 +4,7 @@
   import { household } from '../../lib/household.svelte';
   import { locate } from '../../lib/locate';
   import { errorMessage, pb } from '../../lib/pb';
+  import { onShown } from '../../lib/shown';
   import { session } from '../../lib/session.svelte';
   import { askFromUrl, askStatus, isOpen, latest, type Ask } from './asks';
 
@@ -19,14 +20,23 @@
 
   onMount(() => {
     household.start();
-    const since = new Date(Date.now() - 24 * 3600 * 1000).toISOString().replace('T', ' ');
-    collection
-      .getFullList({ filter: pb.filter('created >= {:since}', { since }), sort: '-created' })
-      .then((a) => {
-        asks = a;
-        answerFromNotification();
-      })
+    const load = () => {
+      const since = new Date(Date.now() - 24 * 3600 * 1000).toISOString().replace('T', ' ');
+      return collection
+        .getFullList({
+          filter: pb.filter('created >= {:since}', { since }),
+          sort: '-created',
+          requestKey: null,
+        })
+        .then((a) => {
+          asks = a;
+          now = new Date();
+        });
+    };
+    load()
+      .then(answerFromNotification)
       .catch((err) => (error = errorMessage(err)));
+    const stopShown = onShown(() => load().catch(() => {}));
     const unsubscribe = collection.subscribe('*', ({ action, record }) => {
       const before = asks.find((a) => a.id === record.id);
       asks = asks.filter((a) => a.id !== record.id);
@@ -39,6 +49,7 @@
     const tick = setInterval(() => (now = new Date()), 30_000);
     return () => {
       clearInterval(tick);
+      stopShown();
       unsubscribe.then((stop) => stop());
     };
   });

@@ -5,3 +5,8 @@ export function isIos(userAgent: string, maxTouchPoints = 0): boolean {
     /iphone|ipad|ipod/i.test(userAgent) || (/macintosh/i.test(userAgent) && maxTouchPoints > 1)
   );
 }
+
+/** Whether the browser runs on an Android phone, where OwnTracks can be opened from here. */
+export function isAndroid(userAgent: string): boolean {
+  return /android/i.test(userAgent);
+}
