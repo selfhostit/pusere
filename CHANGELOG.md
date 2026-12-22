@@ -5,6 +5,10 @@ What changed in each release of Pusere. Installs update to the newest release; s
 
 ## Unreleased
 
+## 0.1.2 (2026-12-22)
+
+- The map shows again on Now and History: it was there but had no height, so its place stayed empty.
+
 ## 0.1.1 (2026-12-22)
 
 - Phones: adding a phone now goes step by step, from the apps to install to the first location arriving, with the switch that OwnTracks 2.6 needs before it takes a setup from a code or link.
