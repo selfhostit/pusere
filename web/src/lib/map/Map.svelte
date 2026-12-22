@@ -55,3 +55,13 @@
     </p>
   {/if}
 </div>
+
+<style>
+  /* MapLibre's buttons and credit are only made for light mode */
+  @media (prefers-color-scheme: dark) {
+    :global(.maplibregl-ctrl-group),
+    :global(.maplibregl-ctrl-attrib) {
+      filter: invert(0.9) hue-rotate(180deg);
+    }
+  }
+</style>

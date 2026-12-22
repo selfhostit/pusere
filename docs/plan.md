@@ -45,7 +45,7 @@ Version 1 has three screens: **Now**, **History** and **Settings**, plus the Ask
 
 **Now (live map)**
 
-- Both people on one map, each as a dot in their own color with an accuracy circle. The map updates live through PocketBase realtime subscriptions, with no polling.
+- Both people on one full-screen map, with the cards on a sheet under it, each as a dot in their own color with an accuracy circle. The map updates live through PocketBase realtime subscriptions, with no polling.
 - A card per person: place name ("Home", or the nearest neighbourhood or town), "2 min ago", battery and charging, and accuracy.
 - A stale warning when a phone hasn't made contact for 3 hours ("Last seen 14:20 near Lyon"), so a killed tracker is noticed.
 - Tapping a card follows that person: the map stays on them as they move, until you move it yourself.
@@ -236,7 +236,7 @@ Every feature is a small module with the same four parts, so adding one never me
 
 1. **Backend:** `backend/app/<feature>.go` with a `register<Feature>(app)` called from `app.Register`, holding its routes, hooks and jobs.
 2. **Schema:** its own migration in `backend/migrations/`, adding collections or fields, never editing another feature's.
-3. **Web app:** a folder `web/src/features/<feature>/` with its screen and a map layer if it draws on the map. A small list in `web/src/features/index.ts` adds its tab or its layer toggle.
+3. **Web app:** a folder `web/src/features/<feature>/` with its screen and a map layer if it draws on the map. The lists in `web/src/features/index.ts` say where it shows up: as a screen, a section in Settings, an action on someone's card, or a question above every screen. `web/src/components/Shell.svelte` puts them together.
 4. **Feature list:** one line in `backend/app/features.go` and one in `web/src/features/index.ts` turn it on. There are no runtime switches until someone needs one.
 
 ## Engineering principles
@@ -307,7 +307,7 @@ All nine are agreed for version 2, each as one module from "Adding features late
 
 ## Progress and decisions
 
-**Now:** version 1 is done (steps 1 to 12), released as 0.1.0. **Next:** version 2 modules, one PR each. **Blocked:** nothing.
+**Now:** version 1 is done (steps 1 to 12), released as 0.1.0, and has its three screens with tabs since 0.2.0. **Next:** version 2 modules, one PR each. **Blocked:** nothing.
 
 - [x] Name chosen: Pusere
 - [x] Base chosen: plasto, hosted on your own server with a Tailscale sidecar

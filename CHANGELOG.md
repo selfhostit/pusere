@@ -5,6 +5,12 @@ What changed in each release of Pusere. Installs update to the newest release; s
 
 ## Unreleased
 
+- A new layout with three screens, Now, History and Settings, and tabs at the bottom to switch between them. Now is a full-screen map with everyone on a sheet under it, and Ask is on your partner's card.
+- When someone asks where you are, or asks for a day of your history, the question shows above whichever screen is open.
+- Everyone has a card on Now, also before their phone is set up. Your own says when you've paused sharing.
+- Signing in and Settings open faster: the map's code loads only for the screens with a map.
+- The map's buttons follow dark mode.
+
 ## 0.1.1 (2026-12-22)
 
 - The map shows again on Now and History: it was there but had no height, so its place stayed empty.

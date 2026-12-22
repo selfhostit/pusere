@@ -32,7 +32,7 @@ describe('asks', () => {
   });
 
   it('says how the ask went', () => {
-    expect(askStatus(ask({}), now)).toMatch(/waiting/);
+    expect(askStatus(ask({}), now)).toMatch(/Waiting/);
     expect(askStatus(ask({ status: 'shared' }), now)).toMatch(/Shared/);
     expect(askStatus(ask({ expires: '2026-12-20 11:00:00.000Z' }), now)).toMatch(/answer/);
   });
