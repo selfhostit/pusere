@@ -1,6 +1,16 @@
+<div align="center">
+
+<img src="web/public/icons/icon.svg" width="96" alt="">
+
 # Pusere
 
 **Where you both are, on your own server.**
+
+[![CI](https://github.com/selfhostit/pusere/actions/workflows/ci.yml/badge.svg)](https://github.com/selfhostit/pusere/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/selfhostit/pusere)](https://github.com/selfhostit/pusere/releases/latest)
+[![License: MIT](https://img.shields.io/github/license/selfhostit/pusere)](LICENSE)
+
+</div>
 
 Pusere is a private location app for two people. Each phone reports its location in the
 background with [OwnTracks](https://owntracks.org/), so you see where the other is right
@@ -12,6 +22,15 @@ It runs as one small container on your own hardware, only on your
 [Tailscale](https://tailscale.com/) network, with the map served from the same machine:
 your locations never go to anyone else. It is built on
 [plasto](https://github.com/selfhostit/plasto).
+
+<table>
+  <tr>
+    <td align="center" width="25%"><img src="docs/images/screens/now.png" alt="Two people on a map of Florence, with a card for each and an Ask button"><br><sub><b>Now.</b> Both of you, live.</sub></td>
+    <td align="center" width="25%"><img src="docs/images/screens/ask.png" alt="A request above the map in dark mode: Sam asks where you are, with Share my location and Not now"><br><sub><b>Ask.</b> They choose to share, or not.</sub></td>
+    <td align="center" width="25%"><img src="docs/images/screens/history.png" alt="One day as a route on the map, with its stops and a time slider"><br><sub><b>History.</b> Your routes and stops, by day.</sub></td>
+    <td align="center" width="25%"><img src="docs/images/screens/settings.png" alt="The Settings screen with notifications, phones and privacy"><br><sub><b>Settings.</b> Pause, export or delete.</sub></td>
+  </tr>
+</table>
 
 The architecture, the privacy model and the build plan are in [docs/plan.md](docs/plan.md).
 
@@ -27,8 +46,7 @@ make dev     # backend on :8090, web app with live reload on http://localhost:51
 
 Open the app and create your account with the setup code that `make dev` prints:
 you become the **owner** and can also sign in to the admin UI at http://localhost:8090/_/ with the same
-email and password. Add more people in the app: open **People** at the bottom of the home
-screen, add their name and email, and send them the message it shows with their password.
+email and password. Add more people in the app: open **Settings > People**, add their name and email, and send them the message it shows with their password.
 
 ## What it does
 
@@ -56,7 +74,7 @@ Follow [docs/deploy.md](docs/deploy.md). You need:
 
 ## Set up a phone
 
-In Pusere, open the **Phones** card and tap **Add a phone**: it goes through these steps and
+In Pusere, open **Settings** and tap **Add a phone**: it goes through these steps and
 says when the first location arrives.
 
 1. Install **Tailscale** on the phone, sign in, and turn on **always-on VPN** in Android's
@@ -65,12 +83,12 @@ says when the first location arrives.
    time**. In its **Preferences > Remote Control**, turn on **Allow external configuration**:
    since OwnTracks 2.6 it takes a setup from a code or link only with this on. You can turn
    it off again afterwards.
-3. In Pusere, open the **Phones** card, add a phone, and scan the QR code with OwnTracks.
+3. In Pusere, open **Settings**, add a phone, and scan the QR code with OwnTracks.
    Or open the link on the phone.
 4. Turn **battery optimisation off** for OwnTracks. Some phones stop it anyway; see
    [dontkillmyapp.com](https://dontkillmyapp.com/) for your make.
 5. Install the Pusere web app to the home screen from your Pusere address (it starts with
-   `https://pusere.`), then turn on **notifications**. Ask needs them.
+   `https://pusere.`), then turn on **notifications** in **Settings**. Ask needs them.
 
 ## Privacy
 

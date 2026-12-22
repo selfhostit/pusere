@@ -170,8 +170,7 @@ Add `web/src/components/Tasks.svelte`:
 </section>
 ```
 
-and show it in `web/src/components/Home.svelte`, after the "Your app starts here"
-card:
+and show it in `web/src/components/Settings.svelte`, after `<Notifications />`:
 
 ```svelte
 <script lang="ts">
