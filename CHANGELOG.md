@@ -5,6 +5,10 @@ What changed in each release of Pusere. Installs update to the newest release; s
 
 ## Unreleased
 
+## 0.2.1 (2026-12-27)
+
+- Updated dependencies: Svelte 5.62.0, and newer base images, with the app's now on Alpine 3.25. Development tools: Ruff 0.17.8 and Air 1.68.0.
+
 ## 0.2.0 (2026-12-22)
 
 - A new layout with three screens, Now, History and Settings, and tabs at the bottom to switch between them. Now is a full-screen map with everyone on a sheet under it, and Ask is on your partner's card.
